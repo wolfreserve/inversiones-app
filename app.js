@@ -1,5 +1,5 @@
 /*
- * Inversiones — valor intrínseco y valor justo de mi portafolio.
+ * Harlynk Prime (antes Inversiones) — valor intrínseco y valor justo de mi portafolio.
  * Seguridad igual a Patrimonio: código de acceso, cifrado AES-256-GCM con llave derivada
  * por PBKDF2-SHA256 (600,000 iteraciones). La llave solo vive en memoria; la app se bloquea
  * tras 2 minutos en segundo plano. Lo que se cifra en el teléfono: tus ajustes y supuestos.
@@ -75,7 +75,7 @@
     const existe = await almacen.obtener("boveda"), app = $("#app");
     if (!existe) {
       let primero = null;
-      app.innerHTML = `<div class="bloqueo"><img src="iconos/icono-192.png" alt=""><h1>Inversiones</h1>
+      app.innerHTML = `<div class="bloqueo"><img src="iconos/logo.svg" alt=""><h1 class="marca">HARLYNK <span>PRIME</span></h1><p class="por">by Harlynk Technologies</p>
         <p class="tenue" id="ins">Crea un código de al menos 6 números para proteger la app.</p>
         <input id="c1" type="password" autocomplete="off" readonly aria-label="Código"><div class="error" id="err"></div>${teclado()}
         <button class="btn" id="crear">Continuar</button><button class="btn secundario" id="cambiar">Prefiero un código con letras</button>
@@ -90,7 +90,7 @@
       };
       return;
     }
-    app.innerHTML = `<div class="bloqueo"><img src="iconos/icono-192.png" alt=""><h1>Inversiones</h1><p class="tenue">Escribe tu código para abrir.</p>
+    app.innerHTML = `<div class="bloqueo"><img src="iconos/logo.svg" alt=""><h1 class="marca">HARLYNK <span>PRIME</span></h1><p class="por">by Harlynk Technologies</p><p class="tenue">Escribe tu código para abrir.</p>
       <input id="cod" type="password" autocomplete="off" readonly aria-label="Código"><div class="error" id="err"></div>${teclado()}
       <button class="btn" id="abrir">Abrir</button><button class="btn secundario" id="cambiar">Mi código tiene letras: usar teclado</button>
       <button class="btn peligro" id="empezar">Olvidé mi código: empezar de cero</button></div>`;
@@ -435,6 +435,6 @@
   let tamAnt = innerWidth; addEventListener("resize", () => { if (innerWidth !== tamAnt) { tamAnt = innerWidth; dibujarMapa(); } });
   setInterval(() => !document.hidden && llave && Promise.all([cargarMercado(), cargarNoticias()]).then(() => { if (fichaDe || detalleDe || menuAbierto) return; if (vista === "mercado") dibujarMapa(); else if (vista === "noticias") { const y = scrollY; pintarNoticias(); enlazarCabeza(); scrollTo(0, y); } }), 5 * 60000);
   Promise.all([fetch("data.json?t=" + Date.now(), { cache: "no-store" }).then((r) => r.json()), cargarMercado(), cargarNoticias()]).then(([d]) => { D = d; pintarBloqueo(); })
-    .catch(() => { $("#app").innerHTML = '<div class="bloqueo"><h1>Inversiones</h1><p class="tenue">No se pudieron cargar los datos. Revisa tu conexión y vuelve a abrir la app.</p></div>'; });
+    .catch(() => { $("#app").innerHTML = '<div class="bloqueo"><h1 class="marca">HARLYNK <span>PRIME</span></h1><p class="tenue">No se pudieron cargar los datos. Revisa tu conexión y vuelve a abrir la app.</p></div>'; });
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 })();

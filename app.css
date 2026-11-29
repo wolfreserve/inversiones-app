@@ -200,3 +200,7 @@ p { margin: 8px 4px; }
 .segmento { display: grid; grid-template-columns: 1fr 1fr; background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 12px; padding: 4px; margin: 4px 0 10px; }
 .segmento button { background: none; border: 0; border-radius: 9px; padding: 10px; min-height: 42px; font-weight: 600; color: var(--tenue); cursor: pointer; }
 .segmento button.activo { background: var(--tarjeta-2); color: var(--texto); }
+/* Marca Harlynk Prime */
+.bloqueo h1.marca { font-family: "Montserrat", "Avenir Next", "Helvetica Neue", system-ui, sans-serif; font-weight: 800; font-size: 26px; letter-spacing: 4px; color: #fff; margin: 16px 0 2px; }
+.bloqueo h1.marca span { font-style: italic; font-weight: 500; color: #8a7cf0; }
+.bloqueo .por { margin: 0 0 10px; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: #8f8bb0; }

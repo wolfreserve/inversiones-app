@@ -1,4 +1,4 @@
-# Inversiones (versión de prueba)
+# Harlynk Prime (antes Inversiones)
 
 App personal para ver el **valor intrínseco** y el **valor justo** de las acciones del portafolio.
 Se instala en el iPhone desde Safari (Compartir → Agregar a pantalla de inicio).

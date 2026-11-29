@@ -1,8 +1,8 @@
 // Guarda la app en el teléfono para que abra sin internet.
 // Red primero: así cada actualización mensual de data.json llega en cuanto hay conexión.
-const VERSION = "inversiones-v11";
+const VERSION = "harlynk-prime-v12";
 const ARCHIVOS = ["./", "./index.html", "./app.css", "./app.js", "./engine.js", "./data.json", "./manifest.webmanifest",
-  "./iconos/icono-192.png", "./iconos/icono-512.png", "./iconos/apple-touch-icon.png"];
+  "./iconos/icono-192.png", "./iconos/icono-512.png", "./iconos/apple-touch-icon.png", "./iconos/logo.svg", "./iconos/icono-maskable.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(ARCHIVOS)));
