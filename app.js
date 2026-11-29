@@ -20,7 +20,7 @@
 
   // ── Estado
   let llave = null, sal = null, privado = null; // privado = { edits, mkt, excl } descifrado, solo en memoria
-  let vivos = {}, horaVivo = null, relojVivo = null, M = null, SIMS = null, fichas = {}, fichaDe = null, pila = [], menuAbierto = false;
+  let N = null, ladoMov = "sube", vivos = {}, horaVivo = null, relojVivo = null, M = null, SIMS = null, fichas = {}, fichaDe = null, pila = [], menuAbierto = false;
   let D = null, vista = "mercado", detalleDe = null, ocultoDesde = 0, intentos = 0, esperaHasta = 0;
 
   // ── Almacén cifrado (IndexedDB)
@@ -55,6 +55,7 @@
   IC.buscar = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
   IC.menu = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
   IC.ajustes = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
+  IC.noticias = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h12v16H6a2 2 0 0 1-2-2V7"/><path d="M17 8h3v10a2 2 0 0 1-2 2"/><path d="M8 8h6M8 12h6M8 16h4"/></svg>';
   IC.perfil = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>';
   const NOMBRES = { mercado: "Mercado", portafolio: "Mi portafolio" };
   const PAGINAS = { ajustes: "Ajustes", perfil: "Perfil", supuestos: "Supuestos", metodo: "Cómo se calcula", historial: "Historial" };
@@ -148,7 +149,7 @@
   }
   function pintarNav() {
     $(".nav")?.remove(); const n = document.createElement("nav"); n.className = "nav";
-    n.innerHTML = `<button data-v="mercado">${IC.mercado}Mercado</button><button data-v="portafolio">${IC.portafolio}Mi portafolio</button>`;
+    n.innerHTML = `<button data-v="mercado">${IC.mercado}Mercado</button><button data-v="noticias">${IC.noticias}Noticias</button><button data-v="portafolio">${IC.portafolio}Mi portafolio</button>`;
     document.body.appendChild(n); $$("button", n).forEach((b) => (b.onclick = () => { vista = b.dataset.v; detalleDe = null; fichaDe = null; pila = []; pintar(); }));
   }
   const cabeza = (t, sub) => `${pila.length ? '<button class="volver" id="volver">‹ Volver</button>' : ""}<div class="cabeza"><div><h1>${t}</h1>${sub ? `<div class="sub">${sub}</div>` : ""}</div>
@@ -161,7 +162,7 @@
     $$(".nav button").forEach((b) => b.classList.toggle("activo", b.dataset.v === vista && !detalleDe && !fichaDe));
     if (fichaDe) pintarFicha(fichaDe);
     else if (detalleDe) pintarDetalle(detalleDe);
-    else ({ mercado: pintarMercado, portafolio: pintarPortafolio, buscar: pintarBuscar, historial: pintarHistorial, supuestos: pintarSupuestos, metodo: pintarMetodo, ajustes: pintarAjustes, perfil: pintarPerfil })[vista]();
+    else ({ mercado: pintarMercado, noticias: pintarNoticias, portafolio: pintarPortafolio, buscar: pintarBuscar, historial: pintarHistorial, supuestos: pintarSupuestos, metodo: pintarMetodo, ajustes: pintarAjustes, perfil: pintarPerfil })[vista]();
     enlazarCabeza();
     if (vista !== "buscar") window.scrollTo(0, 0);
   }
@@ -227,6 +228,29 @@
       <p class="leyenda">Los índices se siguen a través de sus fondos (SPY, QQQ, DIA, IWM), que se mueven casi igual que el índice. Toca cualquier acción para ver su ficha.</p></div>`;
     dibujarMapa();
     $$(".fila[data-t]").forEach((b) => (b.onclick = () => ir({ fichaDe: b.dataset.t })));
+  }
+
+  // ── Noticias: top 5 del día (lo escribe Claude de lunes a viernes) + 10 que más suben y bajan
+  const cargarNoticias = () => fetch("noticias.json?t=" + Date.now(), { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((n) => { if (n) N = n; }).catch(() => {});
+  function pintarNoticias() {
+    const lista = (N?.noticias || []).slice(0, 5);
+    const mov = M ? M.acciones.filter((a) => a.c && a.dp != null && !DUPLICADAS.has(a.t)) : [];
+    const orden = mov.slice().sort((a, b) => (ladoMov === "sube" ? b.dp - a.dp : a.dp - b.dp)).slice(0, 10);
+    const hora = M ? new Date(M.hora).toLocaleString("es", { weekday: "short", hour: "numeric", minute: "2-digit" }) : "";
+    $("#app").innerHTML = cabeza("Noticias", N?.fecha ? `Edición del ${fechaLarga(N.fecha)}` : "Lo más importante del día") + `<div class="contenedor">
+      <div class="titulo-sec"><h2>Top 5 del día</h2><span class="tenue">${N?.hora ? esc(N.hora) : ""}</span></div>
+      ${lista.length ? lista.map((x, i) => `<article class="nota-card"><div class="num-nota">${i + 1}</div><div>
+          <h3 class="tit-nota">${esc(x.titulo)}</h3><p class="res-nota">${esc(x.resumen)}</p>
+          <div class="pie-nota">${(x.tickers || []).map((t) => `<button class="chip-t" data-t="${esc(t)}">${esc(t)}</button>`).join("")}
+          ${x.url && /^https:\/\//.test(x.url) ? `<a class="fuente" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.fuente || "Fuente")} ↗</a>` : `<span class="fuente">${esc(x.fuente || "")}</span>`}</div></div></article>`).join("")
+        : `<div class="tarjeta tenue">${esc(N?.aviso || "La primera edición sale el próximo día hábil por la mañana.")}</div>`}
+      ${N?.agenda?.length ? `<div class="tarjeta"><div class="etiqueta">Hoy en la agenda</div>${N.agenda.map((a) => `<p style="margin:8px 0 0">${esc(a)}</p>`).join("")}</div>` : ""}
+      <div class="titulo-sec"><h2>Movimientos del día</h2><span class="tenue">S&P 500 · ${esc(hora)}</span></div>
+      <div class="segmento"><button data-l="sube" class="${ladoMov === "sube" ? "activo" : ""}">Más suben</button><button data-l="baja" class="${ladoMov === "baja" ? "activo" : ""}">Más bajan</button></div>
+      <div class="lista">${orden.map((a, i) => `<button class="fila" data-t="${esc(a.t)}"><span class="rk">${i + 1}</span><div><div class="tk">${esc(a.t)}</div><div class="nm">${esc(a.n)}</div></div><div class="c"><b>${dinero(a.c)}</b><small class="${a.dp >= 0 ? "sube" : "baja"}">${pctDia(a.dp)}</small></div></button>`).join("") || '<div class="fila tenue">Disponible con la foto del mercado.</div>'}</div>
+      <p class="leyenda">Las noticias las selecciono y resumo cada mañana de lunes a viernes; toca la fuente para leer la nota completa. Los movimientos salen de la foto del S&P 500, que se actualiza cada 15 minutos con la bolsa abierta.</p></div>`;
+    $$(".segmento button").forEach((b) => (b.onclick = () => { ladoMov = b.dataset.l; const y = scrollY; pintarNoticias(); enlazarCabeza(); scrollTo(0, y); }));
+    $$(".fila[data-t], .chip-t").forEach((b) => (b.onclick = () => ir({ fichaDe: b.dataset.t })));
   }
 
   // ── Buscador (todas las acciones de EE. UU.)
@@ -409,8 +433,8 @@
   document.addEventListener("visibilitychange", () => { if (document.hidden) ocultoDesde = Date.now(); else if (llave && Date.now() - ocultoDesde > BLOQUEO_MS) bloquear(); else if (llave) cargarVivos(); });
   const cargarMercado = () => fetch("mercado.json?t=" + Date.now(), { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((m) => { if (m?.acciones) M = m; }).catch(() => {});
   let tamAnt = innerWidth; addEventListener("resize", () => { if (innerWidth !== tamAnt) { tamAnt = innerWidth; dibujarMapa(); } });
-  setInterval(() => !document.hidden && llave && cargarMercado().then(() => vista === "mercado" && !fichaDe && !menuAbierto && dibujarMapa()), 5 * 60000);
-  Promise.all([fetch("data.json?t=" + Date.now(), { cache: "no-store" }).then((r) => r.json()), cargarMercado()]).then(([d]) => { D = d; pintarBloqueo(); })
+  setInterval(() => !document.hidden && llave && Promise.all([cargarMercado(), cargarNoticias()]).then(() => { if (fichaDe || detalleDe || menuAbierto) return; if (vista === "mercado") dibujarMapa(); else if (vista === "noticias") { const y = scrollY; pintarNoticias(); enlazarCabeza(); scrollTo(0, y); } }), 5 * 60000);
+  Promise.all([fetch("data.json?t=" + Date.now(), { cache: "no-store" }).then((r) => r.json()), cargarMercado(), cargarNoticias()]).then(([d]) => { D = d; pintarBloqueo(); })
     .catch(() => { $("#app").innerHTML = '<div class="bloqueo"><h1>Inversiones</h1><p class="tenue">No se pudieron cargar los datos. Revisa tu conexión y vuelve a abrir la app.</p></div>'; });
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 })();
