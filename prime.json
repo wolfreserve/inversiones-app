@@ -1,0 +1,6 @@
+{
+  "mes": "2026-12",
+  "nota": "Harvey: llena top3 (máximo 3) y alertas. Cada top3: {\"t\": \"TICKER\", \"n\": \"Nombre\", \"tesis\": \"Por qué\", \"valorJusto\": opcional}. Cada alerta: {\"fecha\": \"AAAA-MM-DD\", \"t\": \"TICKER opcional\", \"titulo\": \"...\", \"texto\": \"...\"}.",
+  "top3": [],
+  "alertas": []
+}

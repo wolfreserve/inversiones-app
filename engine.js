@@ -60,8 +60,12 @@ function models(s, m = MKT) {
   add('ps_h', 'rel', 'P/S mediano histórico (5 años)', 'GuruFocus (GF Value)', s.mPS ? s.mPS * ps : null, s.mPS ? `${s.mPS}× ventas/acción ${ps.toFixed(2)}` : 'Sin datos');
   add('pb_h', 'rel', 'P/B mediano histórico (5 años)', 'GuruFocus (GF Value)', s.mPB ? s.mPB * s.bvps : null, s.mPB ? `${s.mPB}× libro ${s.bvps}` : 'No aplica: patrimonio distorsionado por recompras');
   add('pfcf_h', 'rel', 'P/FCF mediano histórico', 'GuruFocus (GF Value)', s.mPFCF && fps > 0 ? s.mPFCF * fps : null, s.mPFCF && fps > 0 ? `${s.mPFCF}× FCF/acción ${fps.toFixed(2)}` : 'No aplica: FCF negativo o sin historial');
-  { const p = med(s.peers.map(x => x.fpe)); add('pe_p', 'rel', 'P/E forward de competidores', 'InvestingPro · Simply Wall St · Alpha Spread', p * s.epsFwd, `Mediana ${p.toFixed(2)}× (${s.peers.map(x => x.t).join(', ')}) × EPS próximo ${s.epsFwd.toFixed(2)}`); }
-  { const e = med(s.peers.filter(x => x.eve).map(x => x.eve)); add('eve_p', 'rel', 'EV/EBITDA de competidores', 'InvestingPro · Alpha Spread', (e * s.ebitda + s.cash - s.debt) / sh, `Mediana ${e.toFixed(2)}× EBITDA ${s.ebitda}B ± caja neta ${(s.cash - s.debt).toFixed(2)}B`); }
+  { const peers = s.peers || [], p = med(peers.map(x => x.fpe));
+    if (p != null && s.epsFwd > 0) add('pe_p', 'rel', 'P/E forward de competidores', 'InvestingPro · Simply Wall St · Alpha Spread', p * s.epsFwd, `Mediana ${p.toFixed(2)}× (${peers.map(x => x.t).join(', ')}) × EPS próximo ${s.epsFwd.toFixed(2)}`);
+    else add('pe_p', 'rel', 'P/E forward de competidores', 'InvestingPro · Simply Wall St · Alpha Spread', null, 'Sin competidores ni EPS estimado en esta valoración'); }
+  { const peers = s.peers || [], e = med(peers.filter(x => x.eve).map(x => x.eve));
+    if (e != null && s.ebitda) add('eve_p', 'rel', 'EV/EBITDA de competidores', 'InvestingPro · Alpha Spread', (e * s.ebitda + s.cash - s.debt) / sh, `Mediana ${e.toFixed(2)}× EBITDA ${s.ebitda}B ± caja neta ${(s.cash - s.debt).toFixed(2)}B`);
+    else add('eve_p', 'rel', 'EV/EBITDA de competidores', 'InvestingPro · Alpha Spread', null, 'Sin competidores en esta valoración'); }
   { const g = clamp(gBase(s), 5, 20); add('lynch', 'rel', 'Valor justo de Peter Lynch (PEG = 1)', 'GuruFocus · Simply Wall St (PEG)', gBase(s) >= 5 ? g * s.epsN : null, `Crec. ${g.toFixed(1)}% (tope 20) × EPS ${s.epsN}`); }
   return out;
 }

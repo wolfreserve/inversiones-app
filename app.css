@@ -122,7 +122,7 @@ p { margin: 8px 4px; }
 .motivo { grid-column: 1 / -1; font-size: 12px; color: var(--tenue); }
 
 /* Navegación inferior */
-.nav { position: fixed; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(3, 1fr); background: rgba(13, 16, 22, .94); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--borde); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); z-index: 10; }
+.nav { position: fixed; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(4, 1fr); background: rgba(13, 16, 22, .94); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--borde); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); z-index: 10; }
 .nav button { background: none; border: 0; color: var(--tenue); display: grid; justify-items: center; gap: 2px; font-size: 11px; padding: 6px 0; min-height: 52px; cursor: pointer; }
 .nav button svg { width: 22px; height: 22px; }
 .nav button.activo { color: var(--oro); }
@@ -204,3 +204,37 @@ p { margin: 8px 4px; }
 .bloqueo h1.marca { font-family: "Montserrat", "Avenir Next", "Helvetica Neue", system-ui, sans-serif; font-weight: 800; font-size: 26px; letter-spacing: 4px; color: #fff; margin: 16px 0 2px; }
 .bloqueo h1.marca span { font-style: italic; font-weight: 500; color: #8a7cf0; }
 .bloqueo .por { margin: 0 0 10px; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: #8f8bb0; }
+/* Prime */
+:root { --prime: #7b5cff; --prime-osc: #1e1752; }
+.nav button[data-v="prime"].activo { color: #a99bff; }
+.btn.prime { background: var(--prime); color: #fff; }
+.insignia { display: inline-flex; align-items: center; gap: 6px; color: #a99bff; font-weight: 600; }
+.insignia svg { width: 16px; height: 16px; }
+.prime-hero { text-align: center; padding: 18px 12px 6px; }
+.prime-hero img { width: 76px; height: 76px; border-radius: 18px; }
+.prime-hero p { color: var(--tenue); margin: 4px 0 0; }
+.marca-p { font-family: "Montserrat", "Avenir Next", "Helvetica Neue", system-ui, sans-serif; font-weight: 800; letter-spacing: 4px; font-size: 24px; margin: 12px 0 2px; color: #fff; }
+.marca-p span { font-style: italic; font-weight: 500; color: #8a7cf0; }
+.beneficio { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border-bottom: 1px solid var(--borde); }
+.beneficio:last-child { border-bottom: 0; }
+.beneficio svg { width: 22px; height: 22px; color: #a99bff; flex: none; margin-top: 2px; }
+.beneficio p { margin: 2px 0 0; font-size: 14px; }
+.precio-prime { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; }
+.precio-prime b { font-size: 20px; }
+.prime-candado { display: flex; gap: 12px; align-items: flex-start; border-color: var(--prime); }
+.prime-candado svg { width: 22px; height: 22px; color: #a99bff; flex: none; margin-top: 2px; }
+.prime-candado p { margin: 4px 0 0; }
+.cupo { margin: -2px 0 10px; text-align: center; font-size: 13px; }
+.top3 { display: flex; gap: 14px; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--borde); color: inherit; padding: 14px; cursor: pointer; font: inherit; }
+.top3:last-child { border-bottom: 0; }
+.top3 .rango { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--prime-osc); color: #fff; font-weight: 800; border: 1px solid var(--prime); }
+.top3 .cuerpo { flex: 1; min-width: 0; }
+.top3 .tesis { margin: 6px 0; font-size: 14px; color: var(--tenue); }
+.cifras-top { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--tenue); margin-top: 6px; }
+.cifras-top b { color: var(--texto); }
+.cifras-top .t-verde b, .cifras-top .sube b { color: #16c45a; } .cifras-top .t-rojo b, .cifras-top .baja b { color: #ff5a6e; } .cifras-top .t-amar b { color: #f2b705; }
+.alerta { padding: 14px; border-bottom: 1px solid var(--borde); }
+.alerta:last-child { border-bottom: 0; }
+.alerta h3 { margin: 4px 0; font-size: 16px; }
+.alerta p { margin: 0; font-size: 14px; color: var(--tenue); }
+.fecha-a { font-size: 12px; color: #a99bff; }

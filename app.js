@@ -20,7 +20,7 @@
 
   // ── Estado
   let llave = null, sal = null, privado = null; // privado = { edits, mkt, excl } descifrado, solo en memoria
-  let N = null, ladoMov = "sube", vivos = {}, horaVivo = null, relojVivo = null, M = null, SIMS = null, fichas = {}, fichaDe = null, pila = [], menuAbierto = false;
+  let P = null, N = null, ladoMov = "sube", vivos = {}, horaVivo = null, relojVivo = null, M = null, SIMS = null, fichas = {}, fichaDe = null, pila = [], menuAbierto = false;
   let D = null, vista = "mercado", detalleDe = null, ocultoDesde = 0, intentos = 0, esperaHasta = 0;
 
   // ── Almacén cifrado (IndexedDB)
@@ -57,6 +57,7 @@
   IC.ajustes = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
   IC.noticias = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h12v16H6a2 2 0 0 1-2-2V7"/><path d="M17 8h3v10a2 2 0 0 1-2 2"/><path d="M8 8h6M8 12h6M8 16h4"/></svg>';
   IC.perfil = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>';
+  IC.prime = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/><path d="M5 19h14"/></svg>';
   const NOMBRES = { mercado: "Mercado", portafolio: "Mi portafolio" };
   const PAGINAS = { ajustes: "Ajustes", perfil: "Perfil", supuestos: "Supuestos", metodo: "Cómo se calcula", historial: "Historial" };
   const INDICES = [["SPY", "S&P 500"], ["QQQ", "Nasdaq 100"], ["DIA", "Dow Jones"], ["IWM", "Russell 2000"], ["BINANCE:BTCUSDT", "Bitcoin"]];
@@ -149,7 +150,7 @@
   }
   function pintarNav() {
     $(".nav")?.remove(); const n = document.createElement("nav"); n.className = "nav";
-    n.innerHTML = `<button data-v="mercado">${IC.mercado}Mercado</button><button data-v="noticias">${IC.noticias}Noticias</button><button data-v="portafolio">${IC.portafolio}Mi portafolio</button>`;
+    n.innerHTML = `<button data-v="mercado">${IC.mercado}Mercado</button><button data-v="noticias">${IC.noticias}Noticias</button><button data-v="prime">${IC.prime}Prime</button><button data-v="portafolio">${IC.portafolio}Mi portafolio</button>`;
     document.body.appendChild(n); $$("button", n).forEach((b) => (b.onclick = () => { vista = b.dataset.v; detalleDe = null; fichaDe = null; pila = []; pintar(); }));
   }
   const cabeza = (t, sub) => `${pila.length ? '<button class="volver" id="volver">‹ Volver</button>' : ""}<div class="cabeza"><div><h1>${t}</h1>${sub ? `<div class="sub">${sub}</div>` : ""}</div>
@@ -162,7 +163,7 @@
     $$(".nav button").forEach((b) => b.classList.toggle("activo", b.dataset.v === vista && !detalleDe && !fichaDe));
     if (fichaDe) pintarFicha(fichaDe);
     else if (detalleDe) pintarDetalle(detalleDe);
-    else ({ mercado: pintarMercado, noticias: pintarNoticias, portafolio: pintarPortafolio, buscar: pintarBuscar, historial: pintarHistorial, supuestos: pintarSupuestos, metodo: pintarMetodo, ajustes: pintarAjustes, perfil: pintarPerfil })[vista]();
+    else ({ mercado: pintarMercado, noticias: pintarNoticias, prime: pintarPrime, portafolio: pintarPortafolio, buscar: pintarBuscar, historial: pintarHistorial, supuestos: pintarSupuestos, metodo: pintarMetodo, ajustes: pintarAjustes, perfil: pintarPerfil })[vista]();
     enlazarCabeza();
     if (vista !== "buscar") window.scrollTo(0, 0);
   }
@@ -290,14 +291,93 @@
     const pe = m.peTTM ?? m.peBasicExclExtraTTM ?? m.peNormalizedAnnual;
     $("#app").innerHTML = cabeza(esc(nombre), `${esc(t)}${p.exchange ? " · " + esc(p.exchange) : ""}${p.finnhubIndustry || base?.s ? " · " + esc(p.finnhubIndustry || base.s) : ""}`) + `<div class="contenedor">
       <div class="precio-grande"><b class="num">${dinero(q?.c)}</b><span class="${(q?.dp ?? 0) >= 0 ? "sube" : "baja"} num">${q?.d != null ? (q.d >= 0 ? "+" : "") + q.d.toFixed(2) + " " : ""}${pctDia(q?.dp)} hoy</span></div>
-      ${enPort ? '<button class="btn" id="verValor">Ver valor justo e intrínseco</button>' : '<div class="aviso-caja">El valor justo e intrínseco de esta acción llegará en la siguiente etapa. Por ahora está disponible para las acciones de tu portafolio.</div>'}
+      ${bloqueValor(t, f, q, enPort)}
       <div class="tarjeta"><div class="datos">${dato("Apertura", q?.o ? dinero(q.o) : null)}${dato("Cierre anterior", q?.pc ? dinero(q.pc) : null)}${dato("Máximo del día", q?.h ? dinero(q.h) : null)}${dato("Mínimo del día", q?.l ? dinero(q.l) : null)}
         ${dato("Máximo 52 semanas", m["52WeekHigh"] ? dinero(m["52WeekHigh"]) : null)}${dato("Mínimo 52 semanas", m["52WeekLow"] ? dinero(m["52WeekLow"]) : null)}${dato("Capitalización", mcTxt)}${dato("P/E (12 meses)", pe ? pe.toFixed(1) + "×" : null)}
         ${dato("Beta", m.beta ? m.beta.toFixed(2) : null)}${dato("Dividendo anual", m.dividendYieldIndicatedAnnual ? m.dividendYieldIndicatedAnnual.toFixed(2) + "%" : "—")}</div></div>
       <p class="tenue">${privado.finnhub ? (f.listo ? "Datos de Finnhub." : "Cargando datos…") : "Activa los precios en vivo en el menú → Ajustes para ver todos los datos."}</p></div>`;
     enlazarCabeza();
     $("#verValor") && ($("#verValor").onclick = () => { pila.push({ vista, detalleDe, fichaDe }); fichaDe = null; detalleDe = t; pintar(); });
+    $("#usarCupo") && ($("#usarCupo").onclick = async () => { const c = cupo(); if (!c.tickers.includes(t) && c.tickers.length < LIMITE_GRATIS) c.tickers.push(t); privado.cupo = c; await guardarPrivado(); const y = scrollY; pintarFicha(t); scrollTo(0, y); });
+    $("#irPrime") && ($("#irPrime").onclick = () => ir({ vista: "prime" }));
     if (privado.finnhub && !f.listo && !f.cargando) { f.cargando = true; fichas[t] = f; cargarFicha(t).finally(() => (f.cargando = false)); }
+  }
+
+  // ── Prime: membresía, cupo gratis y valoración automática del S&P 500
+  // Plan gratis: 3 acciones distintas por mes (volver a ver una ya abierta no gasta cupo). Prime: ilimitado.
+  // Mientras no haya pagos conectados, Prime se activa en modo de prueba solo en este teléfono.
+  const LIMITE_GRATIS = 3;
+  const esPrime = () => !!privado?.prime;
+  const mesActual = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); };
+  const nombreMes = () => new Date().toLocaleDateString("es", { month: "long" });
+  const cupo = () => (privado.cupo?.mes === mesActual() ? privado.cupo : { mes: mesActual(), tickers: [] });
+  const quedan = () => Math.max(0, LIMITE_GRATIS - cupo().tickers.length);
+  const enSP500 = (t) => !!M?.acciones.some((a) => a.t === t);
+  const puedeVer = (t) => esPrime() || cupo().tickers.includes(t);
+  const cargarPrime = () => fetch("prime.json?t=" + Date.now(), { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((p) => { if (p) P = p; }).catch(() => {});
+  const medianaSerie = (serie) => { const v = (serie || []).slice(0, 5).map((x) => x.v).filter((x) => x > 0 && isFinite(x)).sort((a, b) => a - b); if (v.length < 3) return null; const k = v.length >> 1; return +(v.length % 2 ? v[k] : (v[k - 1] + v[k]) / 2).toFixed(2); };
+  // Arma los datos del motor con las cifras reales de Finnhub. Lo que Finnhub no trae (competidores, EPS estimado) se marca "no aplica".
+  function datosAuto(t, f, q) {
+    const m = f.m?.metric || {}, an = f.m?.series?.annual || {}, p = f.p || {}, precio = q?.c;
+    const sh = p.shareOutstanding ? p.shareOutstanding / 1000 : null; if (!precio || !sh) return null;
+    const eps = m.epsTTM ?? m.epsExclExtraItemsTTM ?? m.epsBasicExclExtraItemsTTM ?? null;
+    const fcfAcc = m.pfcfShareTTM > 0 ? precio / m.pfcfShareTTM : m.pfcfShareTTM < 0 ? precio / m.pfcfShareTTM : null;
+    const g5 = m.epsGrowth5Y ?? null, g3 = m.epsGrowth3Y ?? g5;
+    return { t, n: p.name || t, price: precio, shares: sh, rev: m.revenuePerShareTTM != null ? m.revenuePerShareTTM * sh : 0, epsN: eps, epsFwd: null,
+      fcf: fcfAcc != null ? fcfAcc * sh : 0, ebitda: null, cash: 0, debt: 0,
+      bvps: m.bookValuePerShareQuarterly ?? m.bookValuePerShareAnnual ?? null, tbvps: m.tangibleBookValuePerShareQuarterly ?? m.tangibleBookValuePerShareAnnual ?? 0,
+      beta: m.beta ?? 1, div: m.dividendPerShareTTM ?? m.dividendPerShareAnnual ?? m.dividendIndicatedAnnual ?? 0, roe: m.roeTTM ?? 0, roic: m.roiTTM ?? m.roeTTM ?? 0,
+      epsG3: g3, gHist: g5, mPE: medianaSerie(an.pe), mPS: medianaSerie(an.ps), mPB: medianaSerie(an.pb), mPFCF: medianaSerie(an.pfcf), peers: [] };
+  }
+  function bloqueValor(t, f, q, enPort) {
+    if (enPort) return '<button class="btn" id="verValor">Ver valor justo e intrínseco</button>';
+    if (!enSP500(t)) return '<div class="aviso-caja">El valor justo e intrínseco se calcula para las 500 empresas del S&amp;P 500.</div>';
+    if (!privado.finnhub) return '<div class="aviso-caja">Activa los precios en vivo (menú → Ajustes) para calcular el valor justo de esta acción.</div>';
+    if (!puedeVer(t)) return quedan() > 0
+      ? `<button class="btn" id="usarCupo">Ver valor justo e intrínseco</button><p class="tenue cupo">Plan gratis: usa 1 de tus ${LIMITE_GRATIS} valoraciones de ${nombreMes()}. Te quedan ${quedan()}.</p>`
+      : `<div class="tarjeta prime-candado">${IC.candado}<div><b>Ya usaste tus ${LIMITE_GRATIS} valoraciones de ${nombreMes()}</b><p class="tenue">Con Prime ves el valor justo e intrínseco de todo el S&amp;P 500, sin límite.</p></div></div><button class="btn prime" id="irPrime">Conoce Harlynk Prime</button>`;
+    if (!f.listo || !q?.c) return '<div class="tarjeta tenue">Calculando el valor justo…</div>';
+    const s = datosAuto(t, f, q); if (!s || !(s.epsN > 0 || s.fcf > 0)) return '<div class="aviso-caja">Finnhub no tiene suficientes datos de esta empresa para calcular su valor (por ejemplo, ganancias negativas).</div>';
+    const r = calc(s), [v, c] = veredicto(r.fv, s.price), aplican = r.ms.filter((x) => x.used).length;
+    return `<h2>Valor justo e intrínseco</h2><span class="chip ${c}">${v}${r.fv ? " · " + pct(r.fv / s.price - 1) : ""}</span>
+      <div class="cifras"><div class="p"><span class="etiqueta">Precio</span><b>${dinero(s.price)}</b></div><div class="j ${tono(r.fv, s.price)}"><span class="etiqueta">Valor justo</span><b>${dinero(r.fv)}</b><small>${r.fv == null ? "" : pct(r.fv / s.price - 1)}</small></div><div class="i ${tono(r.vi, s.price)}"><span class="etiqueta">Intrínseco</span><b>${dinero(r.vi)}</b><small>${r.vi == null ? "" : pct(r.vi / s.price - 1)}</small></div></div>
+      <div class="lista">${r.ms.map((m) => `<div class="modelo"><div class="n">${esc(m.name)}</div><div class="v">${m.val == null ? '<span class="tenue">No aplica</span>' : m.out ? `<span class="tachado">${dinero(m.val)}</span>` : dinero(m.val)}</div><div class="f">${esc(m.note)}${m.out ? " · Excluido por extremo" : ""}</div></div>`).join("")}</div>
+      <p class="tenue">Valoración automática con datos de Finnhub: ${aplican} de ${r.ms.length} modelos aplican. No incluye competidores ni estimados de analistas, que sí tienen las acciones de tu portafolio. ${esPrime() ? "" : `Te quedan ${quedan()} de ${LIMITE_GRATIS} este mes.`}</p>`;
+  }
+  function tarjetaTop(x, i) {
+    const enPort = D.acciones.find((a) => a.t === x.t), s = enPort ? accion(x.t) : null, r = s ? calc(s) : null;
+    const precio = s?.price ?? precioDe(x.t)?.c, fv = x.valorJusto ?? r?.fv;
+    return `<button class="top3" data-t="${esc(x.t)}"><span class="rango">${i + 1}</span><div class="cuerpo"><div class="tk">${esc(x.t)} <span class="nm">${esc(x.n || enPort?.n || "")}</span></div>
+      ${x.tesis ? `<p class="tesis">${esc(x.tesis)}</p>` : ""}<div class="cifras-top"><span>Precio <b>${dinero(precio)}</b></span><span>Valor justo <b class="${tono(fv, precio)}">${dinero(fv)}</b></span>${fv && precio ? `<span class="${fv >= precio ? "sube" : "baja"}"><b>${pct(fv / precio - 1)}</b> potencial</span>` : ""}</div></div></button>`;
+  }
+  function pintarPrime() {
+    const mes = nombreMes(), beneficios = [["Top 3 del mes", "Las tres acciones con mayor potencial según el valor justo, elegidas por el equipo de Harvey."], ["Alertas de Harvey", "Avisos de inversión de Harvey Shelby Ortiz, gestor del fondo Shelby Ortiz Capital."], ["Valor justo ilimitado", "Valor justo e intrínseco de las 500 empresas del S&P 500, sin límite."], ["Plan gratis", `${LIMITE_GRATIS} valoraciones por mes. Te quedan ${quedan()} en ${mes}.`]];
+    if (!esPrime()) {
+      $("#app").innerHTML = cabeza("Prime", "La membresía de Harlynk Prime") + `<div class="contenedor">
+        <div class="prime-hero"><img src="iconos/logo.svg" alt=""><h2 class="marca-p">HARLYNK <span>PRIME</span></h2><p>Investigación de nivel profesional para inversionistas serios.</p></div>
+        <div class="lista">${beneficios.map(([b, d], i) => `<div class="beneficio">${i < 3 ? IC.prime : IC.candado}<div><b>${esc(b)}</b><p class="tenue">${esc(d)}</p></div></div>`).join("")}</div>
+        <div class="tarjeta precio-prime"><span class="etiqueta">Precio</span><b>[PRECIO] / mes</b></div>
+        <button class="btn prime" id="activarPrime">Activar Prime (modo de prueba)</button>
+        <p class="tenue">Los pagos aún no están conectados: este botón activa Prime solo en este teléfono para probarlo.</p></div>`;
+      $("#activarPrime").onclick = async () => { privado.prime = true; await guardarPrivado(); toast("Prime activado"); pintar(); };
+      return;
+    }
+    const publicado = P?.top3?.length ? P.top3.slice(0, 3) : null;
+    const auto = D.acciones.map((b) => { const s = accion(b.t), r = calc(s); return { t: s.t, n: s.n, d: r.fv ? r.fv / s.price - 1 : -9 }; }).filter((x) => x.d > 0).sort((a, b) => b.d - a.d).slice(0, 3);
+    const alertas = (P?.alertas || []).slice().sort((a, b) => (a.fecha < b.fecha ? 1 : -1));
+    $("#app").innerHTML = cabeza("Prime", `<span class="insignia">${IC.prime}Miembro Prime</span>`) + `<div class="contenedor">
+      <div class="titulo-sec"><h2>Top 3 de ${publicado && P.mes ? esc(new Date(P.mes + "-15").toLocaleDateString("es", { month: "long" })) : mes}</h2><span class="tenue">Mayor potencial</span></div>
+      ${publicado ? "" : '<p class="tenue">Ranking automático por valor justo mientras Harvey publica el top 3 del mes.</p>'}
+      <div class="lista">${(publicado || auto).map(tarjetaTop).join("") || '<div class="alerta tenue">Ninguna acción del portafolio está hoy por debajo de su valor justo.</div>'}</div>
+      <div class="titulo-sec"><h2>Alertas de Harvey</h2><span class="tenue">Shelby Ortiz Capital</span></div>
+      <div class="lista">${alertas.length ? alertas.map((x) => `<div class="alerta"><div class="fecha-a">${fechaLarga(x.fecha)}${x.t ? ` · <b>${esc(x.t)}</b>` : ""}</div><h3>${esc(x.titulo)}</h3><p>${esc(x.texto)}</p></div>`).join("") : '<div class="alerta tenue">Aún no hay alertas. Cuando Harvey publique una, aparecerá aquí.</div>'}</div>
+      <div class="titulo-sec"><h2>Valor justo ilimitado</h2><span class="tenue">S&amp;P 500</span></div>
+      <div class="tarjeta"><p style="margin:0 0 8px">Busca cualquiera de las 500 empresas del S&amp;P 500 y ve su valor justo e intrínseco al instante.</p><button class="btn prime" id="primeBuscar">Buscar una acción</button></div>
+      <p class="tenue">Contenido informativo y general. No es una recomendación personalizada de compra o venta; cada quien decide según su situación.</p>
+      <button class="btn secundario" id="salirPrime">Salir del modo de prueba</button></div>`;
+    $$(".top3").forEach((b) => (b.onclick = () => (D.acciones.some((a) => a.t === b.dataset.t) ? ir({ detalleDe: b.dataset.t }) : ir({ fichaDe: b.dataset.t }))));
+    $("#primeBuscar").onclick = () => ir({ vista: "buscar" });
+    $("#salirPrime").onclick = async () => { privado.prime = false; await guardarPrivado(); pintar(); };
   }
 
   // ── Portafolio
@@ -410,7 +490,7 @@
     $("#app").innerHTML = cabeza("Perfil", "Tus datos en este teléfono") + `<div class="contenedor">
       <div class="tarjeta"><label for="nom">Tu nombre</label><input id="nom" type="text" autocomplete="given-name" value="${esc(privado.nombre || "")}" placeholder="Para saludarte en la pantalla principal">
       <button class="btn" id="gNom">Guardar</button></div>
-      <div class="tarjeta"><div class="datos"><div><span class="etiqueta">Acciones en tu portafolio</span><b>${D.acciones.length}</b></div><div><span class="etiqueta">Precios en vivo</span><b>${privado.finnhub ? "Conectados" : "Sin conectar"}</b></div>
+      <div class="tarjeta"><div class="datos"><div><span class="etiqueta">Acciones en tu portafolio</span><b>${D.acciones.length}</b></div><div><span class="etiqueta">Plan</span><b>${esPrime() ? "Prime" : `Gratis · ${quedan()} de ${LIMITE_GRATIS} este mes`}</b></div><div><span class="etiqueta">Precios en vivo</span><b>${privado.finnhub ? "Conectados" : "Sin conectar"}</b></div>
       <div><span class="etiqueta">Última actualización de valores</span><b>${fechaLarga(D.actualizado)}</b></div><div><span class="etiqueta">Próxima actualización</span><b>Día 20 de cada mes</b></div></div></div>
       <p class="tenue">Todo lo de tu perfil se guarda cifrado solo en este teléfono.</p></div>`;
     $("#gNom").onclick = async () => { privado.nombre = $("#nom").value.trim().slice(0, 40) || null; await guardarPrivado(); toast("Guardado"); };
@@ -433,8 +513,8 @@
   document.addEventListener("visibilitychange", () => { if (document.hidden) ocultoDesde = Date.now(); else if (llave && Date.now() - ocultoDesde > BLOQUEO_MS) bloquear(); else if (llave) cargarVivos(); });
   const cargarMercado = () => fetch("mercado.json?t=" + Date.now(), { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((m) => { if (m?.acciones) M = m; }).catch(() => {});
   let tamAnt = innerWidth; addEventListener("resize", () => { if (innerWidth !== tamAnt) { tamAnt = innerWidth; dibujarMapa(); } });
-  setInterval(() => !document.hidden && llave && Promise.all([cargarMercado(), cargarNoticias()]).then(() => { if (fichaDe || detalleDe || menuAbierto) return; if (vista === "mercado") dibujarMapa(); else if (vista === "noticias") { const y = scrollY; pintarNoticias(); enlazarCabeza(); scrollTo(0, y); } }), 5 * 60000);
-  Promise.all([fetch("data.json?t=" + Date.now(), { cache: "no-store" }).then((r) => r.json()), cargarMercado(), cargarNoticias()]).then(([d]) => { D = d; pintarBloqueo(); })
+  setInterval(() => !document.hidden && llave && Promise.all([cargarMercado(), cargarNoticias(), cargarPrime()]).then(() => { if (fichaDe || detalleDe || menuAbierto) return; if (vista === "mercado") dibujarMapa(); else if (vista === "noticias") { const y = scrollY; pintarNoticias(); enlazarCabeza(); scrollTo(0, y); } }), 5 * 60000);
+  Promise.all([fetch("data.json?t=" + Date.now(), { cache: "no-store" }).then((r) => r.json()), cargarMercado(), cargarNoticias(), cargarPrime()]).then(([d]) => { D = d; pintarBloqueo(); })
     .catch(() => { $("#app").innerHTML = '<div class="bloqueo"><h1 class="marca">HARLYNK <span>PRIME</span></h1><p class="tenue">No se pudieron cargar los datos. Revisa tu conexión y vuelve a abrir la app.</p></div>'; });
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 })();
