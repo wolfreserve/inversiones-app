@@ -4,6 +4,7 @@ Foto del mercado para la app Inversiones (corre en GitHub Actions).
 
   python scripts/mercado.py precios   -> mercado.json  (precio y cambio del día de las ~500 del S&P 500)
   python scripts/mercado.py semanal   -> sp500.json (lista, sector, acciones en circulación) y simbolos.json (buscador)
+  python scripts/mercado.py fundamentales -> fundamentales.json (cifras para el valor justo de todo el S&P 500)
 
 Necesita la variable de entorno FINNHUB_KEY (secreto del repositorio).
 El plan gratis de Finnhub permite 60 consultas por minuto: se espera ~1.05 s entre consultas.
@@ -16,6 +17,13 @@ KEY = os.environ.get("FINNHUB_KEY", "").strip()
 BASE = "https://finnhub.io/api/v1"
 LISTA_SP500 = "https://raw.githubusercontent.com/datasets/s-and-p-500-companies/main/data/constituents.csv"
 PAUSA = 1.05
+INDICES = ["SPY", "QQQ", "DIA", "IWM", "BINANCE:BTCUSDT"]
+# Cifras de Finnhub que usa el motor de valoración y la ficha de cada acción.
+CAMPOS = ["epsTTM", "epsExclExtraItemsTTM", "epsBasicExclExtraItemsTTM", "pfcfShareTTM", "epsGrowth5Y", "epsGrowth3Y",
+          "bookValuePerShareQuarterly", "bookValuePerShareAnnual", "tangibleBookValuePerShareQuarterly", "tangibleBookValuePerShareAnnual",
+          "beta", "dividendPerShareTTM", "dividendPerShareAnnual", "dividendIndicatedAnnual", "dividendYieldIndicatedAnnual",
+          "roeTTM", "roiTTM", "revenuePerShareTTM", "peTTM", "peBasicExclExtraTTM", "peNormalizedAnnual", "52WeekHigh", "52WeekLow", "marketCapitalization"]
+SERIES = ["pe", "ps", "pb", "pfcf"]
 SECTORES = {
     "Information Technology": "Tecnología", "Communication Services": "Comunicaciones", "Consumer Discretionary": "Consumo discrecional",
     "Consumer Staples": "Consumo básico", "Health Care": "Salud", "Financials": "Finanzas", "Industrials": "Industria",
@@ -84,7 +92,8 @@ def precios():
         try:
             q = finnhub("quote", symbol=a["t"])
             if q.get("c"):
-                r.update(c=round(q["c"], 2), dp=round(q.get("dp") or 0, 2)); ok += 1
+                r.update(c=round(q["c"], 2), dp=round(q.get("dp") or 0, 2), d=round(q.get("d") or 0, 2),
+                         o=round(q.get("o") or 0, 2), h=round(q.get("h") or 0, 2), l=round(q.get("l") or 0, 2), pc=round(q.get("pc") or 0, 2)); ok += 1
         except Exception:
             pass
         if "c" not in r and previo.get(a["t"], {}).get("c"):
@@ -94,10 +103,41 @@ def precios():
         out.append(r)
     if ok == 0:
         sys.exit("No se obtuvo ningún precio; se conserva la foto anterior.")
-    guardar("mercado.json", {"hora": datetime.now(timezone.utc).isoformat(timespec="minutes"), "acciones": out})
+    indices = []
+    for t in INDICES:
+        try:
+            q = finnhub("quote", symbol=t)
+            if q.get("c"): indices.append({"t": t, "c": round(q["c"], 2), "dp": round(q.get("dp") or 0, 2), "d": round(q.get("d") or 0, 2)})
+        except Exception:
+            pass
+    guardar("mercado.json", {"hora": datetime.now(timezone.utc).isoformat(timespec="minutes"), "acciones": out, "indices": indices})
     print(f"mercado.json: {ok}/{len(base)} precios")
+
+
+def fundamentales():
+    if not os.path.exists("sp500.json"): semanal()
+    base = json.load(open("sp500.json"))["acciones"]
+    previo = json.load(open("fundamentales.json"))["acciones"] if os.path.exists("fundamentales.json") else {}
+    out, ok = {}, 0
+    for a in base:
+        t = a["t"]
+        try:
+            r = finnhub("stock/metric", symbol=t, metric="all")
+            m = r.get("metric") or {}
+            an = (r.get("series") or {}).get("annual") or {}
+            f = {k: m[k] for k in CAMPOS if isinstance(m.get(k), (int, float))}
+            f["series"] = {k: [{"v": round(x["v"], 2)} for x in an.get(k, [])[:5] if isinstance(x.get("v"), (int, float))] for k in SERIES}
+            if a.get("sh"): f["sh"] = a["sh"]
+            if len(f) > 2: out[t] = f; ok += 1
+        except Exception:
+            pass
+        if t not in out and t in previo: out[t] = previo[t]
+    if ok == 0:
+        sys.exit("No se obtuvo ninguna cifra; se conserva el archivo anterior.")
+    guardar("fundamentales.json", {"actualizado": datetime.now(timezone.utc).isoformat(timespec="minutes"), "acciones": out})
+    print(f"fundamentales.json: {ok}/{len(base)} empresas")
 
 
 if __name__ == "__main__":
     if not KEY: sys.exit("Falta el secreto FINNHUB_KEY.")
-    {"precios": precios, "semanal": semanal}[sys.argv[1] if len(sys.argv) > 1 else "precios"]()
+    {"precios": precios, "semanal": semanal, "fundamentales": fundamentales}[sys.argv[1] if len(sys.argv) > 1 else "precios"]()

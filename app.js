@@ -20,7 +20,7 @@
 
   // ── Estado
   let llave = null, sal = null, privado = null; // privado = { edits, mkt, excl } descifrado, solo en memoria
-  let P = null, N = null, ladoMov = "sube", vivos = {}, horaVivo = null, relojVivo = null, M = null, SIMS = null, fichas = {}, fichaDe = null, pila = [], menuAbierto = false;
+  let F = null, P = null, N = null, ladoMov = "sube", vivos = {}, horaVivo = null, relojVivo = null, M = null, SIMS = null, fichas = {}, fichaDe = null, pila = [], menuAbierto = false;
   let D = null, vista = "mercado", detalleDe = null, ocultoDesde = 0, intentos = 0, esperaHasta = 0;
 
   // ── Almacén cifrado (IndexedDB)
@@ -110,7 +110,7 @@
   const mercado = () => (privado.mkt && privado.mktDe === D.actualizado ? privado.mkt : { ...D.mercado });
   function accion(t) {
     const s = JSON.parse(JSON.stringify(D.acciones.find((x) => x.t === t)));
-    if (vivos[t]) { s.price = vivos[t].c; s.enVivo = vivos[t]; }
+    const q = precioDe(t); if (q?.c) { s.price = q.c; s.enVivo = q; }
     Object.assign(s, privado.edits[t] || {});
     if (privado.edits[t]?.price != null) s.enVivo = null;
     return s;
@@ -132,7 +132,7 @@
   // así que se muestra solo una clase para no contar la empresa dos veces.
   const DUPLICADAS = new Set(["GOOG", "FOX", "NWS"]);
   const top10 = () => (M ? M.acciones.filter((a) => a.mc && !DUPLICADAS.has(a.t)).sort((a, b) => b.mc - a.mc).slice(0, 10) : []);
-  const precioDe = (t) => vivos[t] || (M && M.acciones.find((a) => a.t === t)) || null;
+  const precioDe = (t) => vivos[t] || (M && (M.acciones.find((a) => a.t === t) || M.indices?.find((a) => a.t === t))) || null;
   function iniciarVivos() { clearInterval(relojVivo); if (!privado?.finnhub) return; cargarVivos(); relojVivo = setInterval(() => !document.hidden && llave && cargarVivos(), 60000); }
   const calc = (s) => summarize(s, mercado(), privado.excl);
   function veredicto(fv, p) {
@@ -219,9 +219,8 @@
     const hora = M ? new Date(M.hora).toLocaleTimeString("es", { hour: "numeric", minute: "2-digit" }) + " · " + new Date(M.hora).toLocaleDateString("es", { day: "numeric", month: "short" }) : null;
     const saludo = privado.nombre ? `Hola, ${esc(privado.nombre)}` : "Bolsa de EE. UU.";
     $("#app").innerHTML = cabeza("Mercado", horaVivo ? `${saludo} · <span class="punto"></span>en vivo ${horaVivo.toLocaleTimeString("es", { hour: "numeric", minute: "2-digit" })}` : saludo) + `
-      <div class="indices">${INDICES.map(([t, n]) => { const q = vivos[t]; return `<div class="indice"><span class="tenue">${esc(n)}</span><b class="${q ? (q.dp >= 0 ? "sube" : "baja") : ""}">${q ? pctDia(q.dp) : "—"}</b><small class="tenue num">${q ? (t.includes(":") ? "" : t + " ") + dinero(q.c) : "sin conexión"}</small></div>`; }).join("")}</div>
+      <div class="indices">${INDICES.map(([t, n]) => { const q = precioDe(t); return `<div class="indice"><span class="tenue">${esc(n)}</span><b class="${q ? (q.dp >= 0 ? "sube" : "baja") : ""}">${q ? pctDia(q.dp) : "—"}</b><small class="tenue num">${q ? (t.includes(":") ? "" : t + " ") + dinero(q.c) : "cargando…"}</small></div>`; }).join("")}</div>
       <div class="contenedor">
-      ${privado.finnhub ? "" : '<div class="aviso-caja">Activa los precios en vivo en el menú → Ajustes para ver índices y precios del día.</div>'}
       <div class="titulo-sec"><h2>Mapa del S&P 500</h2><span class="tenue">${hora ? "Foto " + hora : ""}</span></div>
       ${M ? '<div id="mapa" class="mapa"></div><div class="escala"><span>−3%</span><i></i><span>+3%</span></div>' : '<div class="tarjeta tenue">El mapa aparece en cuanto se active la foto automática del mercado en GitHub.</div>'}
       <div class="titulo-sec"><h2>Las 10 más grandes</h2><span class="tenue">S&P 500</span></div>
@@ -284,7 +283,9 @@
     if (fichaDe === t && !menuAbierto) { const y = scrollY; pintarFicha(t); scrollTo(0, y); }
   }
   function pintarFicha(t) {
-    const f = fichas[t] || {}, q = precioDe(t), p = f.p || {}, m = f.m?.metric || {}, base = M?.acciones.find((a) => a.t === t), enPort = D.acciones.find((a) => a.t === t);
+    if (!F) { cargarFund().then(() => fichaDe === t && !menuAbierto && pintarFicha(t)); }
+    const f = (fichas[t] = fichas[t] || {}); fichaDesdeFoto(t, f);
+    const q = precioDe(t), p = f.p || {}, m = f.m?.metric || {}, base = M?.acciones.find((a) => a.t === t), enPort = D.acciones.find((a) => a.t === t);
     const nombre = p.name || base?.n || enPort?.n || (SIMS || []).find((x) => x[0] === t)?.[1] || t;
     const dato = (l, v) => `<div><span class="etiqueta">${l}</span><b class="num">${v ?? "—"}</b></div>`;
     const mc = p.marketCapitalization || m.marketCapitalization, mcTxt = mc ? (mc >= 1e6 ? "$" + (mc / 1e6).toFixed(2) + " billones" : mc >= 1e3 ? "$" + (mc / 1e3).toFixed(1) + " mil millones" : "$" + mc.toFixed(0) + " millones") : null;
@@ -295,7 +296,7 @@
       <div class="tarjeta"><div class="datos">${dato("Apertura", q?.o ? dinero(q.o) : null)}${dato("Cierre anterior", q?.pc ? dinero(q.pc) : null)}${dato("Máximo del día", q?.h ? dinero(q.h) : null)}${dato("Mínimo del día", q?.l ? dinero(q.l) : null)}
         ${dato("Máximo 52 semanas", m["52WeekHigh"] ? dinero(m["52WeekHigh"]) : null)}${dato("Mínimo 52 semanas", m["52WeekLow"] ? dinero(m["52WeekLow"]) : null)}${dato("Capitalización", mcTxt)}${dato("P/E (12 meses)", pe ? pe.toFixed(1) + "×" : null)}
         ${dato("Beta", m.beta ? m.beta.toFixed(2) : null)}${dato("Dividendo anual", m.dividendYieldIndicatedAnnual ? m.dividendYieldIndicatedAnnual.toFixed(2) + "%" : "—")}</div></div>
-      <p class="tenue">${privado.finnhub ? (f.listo ? "Datos de Finnhub." : "Cargando datos…") : "Activa los precios en vivo en el menú → Ajustes para ver todos los datos."}</p></div>`;
+      <p class="tenue">${f.listo ? (f.foto ? `Datos de Finnhub · precio de las ${M ? new Date(M.hora).toLocaleTimeString("es", { hour: "numeric", minute: "2-digit" }) : ""} · cifras al cierre de ${F?.actualizado ? new Date(F.actualizado).toLocaleDateString("es", { day: "numeric", month: "short" }) : ""}` : "Datos de Finnhub en vivo.") : M?.acciones.some((a) => a.t === t) || privado.finnhub ? "Cargando datos…" : "Por ahora los datos completos están disponibles para las 500 empresas del S&amp;P 500."}</p></div>`;
     enlazarCabeza();
     $("#verValor") && ($("#verValor").onclick = () => { pila.push({ vista, detalleDe, fichaDe }); fichaDe = null; detalleDe = t; pintar(); });
     $("#usarCupo") && ($("#usarCupo").onclick = async () => { const c = cupo(); if (!c.tickers.includes(t) && c.tickers.length < LIMITE_GRATIS) c.tickers.push(t); privado.cupo = c; await guardarPrivado(); const y = scrollY; pintarFicha(t); scrollTo(0, y); });
@@ -314,6 +315,13 @@
   const quedan = () => Math.max(0, LIMITE_GRATIS - cupo().tickers.length);
   const enSP500 = (t) => !!M?.acciones.some((a) => a.t === t);
   const puedeVer = (t) => esPrime() || cupo().tickers.includes(t);
+  const cargarFund = () => (F ? Promise.resolve(F) : fetch("fundamentales.json?t=" + Date.now(), { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((x) => (F = x?.acciones ? x : { acciones: {} })).catch(() => null));
+  // Sin llave propia: usa la foto automática (precio cada 15 min y cifras de cada empresa al cierre).
+  function fichaDesdeFoto(t, f) {
+    const x = F?.acciones?.[t]; if (!x || f.m) return;
+    const { series, sh, ...metric } = x, base = M?.acciones.find((a) => a.t === t);
+    f.m = { metric, series: { annual: series || {} } }; f.p = { name: base?.n, shareOutstanding: sh, marketCapitalization: metric.marketCapitalization, finnhubIndustry: base?.s }; f.listo = true; f.foto = true;
+  }
   const cargarPrime = () => fetch("prime.json?t=" + Date.now(), { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((p) => { if (p) P = p; }).catch(() => {});
   const medianaSerie = (serie) => { const v = (serie || []).slice(0, 5).map((x) => x.v).filter((x) => x > 0 && isFinite(x)).sort((a, b) => a - b); if (v.length < 3) return null; const k = v.length >> 1; return +(v.length % 2 ? v[k] : (v[k - 1] + v[k]) / 2).toFixed(2); };
   // Arma los datos del motor con las cifras reales de Finnhub. Lo que Finnhub no trae (competidores, EPS estimado) se marca "no aplica".
@@ -332,7 +340,6 @@
   function bloqueValor(t, f, q, enPort) {
     if (enPort) return '<button class="btn" id="verValor">Ver valor justo e intrínseco</button>';
     if (!enSP500(t)) return '<div class="aviso-caja">El valor justo e intrínseco se calcula para las 500 empresas del S&amp;P 500.</div>';
-    if (!privado.finnhub) return '<div class="aviso-caja">Activa los precios en vivo (menú → Ajustes) para calcular el valor justo de esta acción.</div>';
     if (!puedeVer(t)) return quedan() > 0
       ? `<button class="btn" id="usarCupo">Ver valor justo e intrínseco</button><p class="tenue cupo">Plan gratis: usa 1 de tus ${LIMITE_GRATIS} valoraciones de ${nombreMes()}. Te quedan ${quedan()}.</p>`
       : `<div class="tarjeta prime-candado">${IC.candado}<div><b>Ya usaste tus ${LIMITE_GRATIS} valoraciones de ${nombreMes()}</b><p class="tenue">Con Prime ves el valor justo e intrínseco de todo el S&amp;P 500, sin límite.</p></div></div><button class="btn prime" id="irPrime">Conoce Harlynk Prime</button>`;
@@ -388,7 +395,7 @@
     const filas = D.acciones.map((b) => { const s = accion(b.t), r = calc(s); return { s, r, d: r.fv != null ? r.fv / s.price - 1 : null }; });
     const bajo = filas.filter((f) => f.d != null && f.d > 0).length;
     const prom = filas.filter((f) => f.d != null).reduce((a, f) => a + f.d, 0) / filas.length;
-    $("#app").innerHTML = cabeza("Mi portafolio", horaVivo ? `<span class="punto"></span>Precios en vivo · ${horaVivo.toLocaleTimeString("es", { hour: "numeric", minute: "2-digit" })} · Valores al ${fechaLarga(D.actualizado)}` : `Valores al ${fechaLarga(D.actualizado)}${privado.finnhub ? "" : " · Activa los precios en vivo en Ajustes"}`) + `<div class="contenedor">
+    $("#app").innerHTML = cabeza("Mi portafolio", horaVivo ? `<span class="punto"></span>Precios en vivo · ${horaVivo.toLocaleTimeString("es", { hour: "numeric", minute: "2-digit" })} · Valores al ${fechaLarga(D.actualizado)}` : `${M ? "Precios de las " + new Date(M.hora).toLocaleTimeString("es", { hour: "numeric", minute: "2-digit" }) + " · " : ""}Valores al ${fechaLarga(D.actualizado)}`) + `<div class="contenedor">
       <div class="resumen"><div><b>${filas.length}</b><span>Acciones</span></div><div><b>${bajo}</b><span>Bajo su valor justo</span></div><div><b class="${prom >= 0 ? "sube" : "baja"}">${pct(prom)}</b><span>Potencial promedio</span></div></div>
       <div class="lista"><div class="enc"><span>Acción</span><span>Precio</span><span>Valor justo</span><span>Intrínseco</span></div>
       ${filas.map(({ s, r, d }) => `<button class="accion" data-t="${esc(s.t)}"><div><div class="tk">${esc(s.t)}</div><div class="nm">${esc(s.n)}</div></div>
@@ -463,7 +470,7 @@
   function pintarAjustes() {
     $("#app").innerHTML = cabeza("Ajustes", "Precios en vivo y seguridad") + `<div class="contenedor">
       <h2>Precios en vivo</h2><div class="tarjeta">
-        <p class="tenue" style="margin:0 0 8px">Yahoo Finance y Google Finance no permiten que una app personal lea sus precios directamente, así que la app usa <b>Finnhub</b>, que es gratis. Crea una cuenta en finnhub.io, copia tu “API key” del panel y pégala aquí. Se guarda cifrada en este teléfono y los precios se actualizan cada minuto mientras la app está abierta.</p>
+        <p class="tenue" style="margin:0 0 8px">Opcional. La app ya trae precios automáticos para todos (cada 15 minutos en horario de bolsa). Si quieres precios cada minuto, pega aquí tu llave gratuita de <b>Finnhub</b> (finnhub.io → API key). Se guarda cifrada en este teléfono.</p>
         <label for="fk">Llave de Finnhub (API key)</label><input id="fk" type="password" autocomplete="off" value="${esc(privado.finnhub || "")}">
         <div class="error" id="errk">${esc(privado.vivoError || "")}</div><button class="btn" id="guardarK">Guardar y conectar</button>
         ${privado.finnhub ? '<button class="btn secundario" id="quitarK">Desconectar precios en vivo</button>' : ""}</div>
