@@ -1,7 +1,46 @@
 {
-  "fecha": null,
-  "hora": null,
-  "aviso": "La primera edición del top 5 sale el lunes 30 de noviembre por la mañana. Después, cada día hábil antes de que abra la bolsa.",
-  "noticias": [],
-  "agenda": []
+  "fecha": "2026-11-30",
+  "hora": "7:40 a. m.",
+  "noticias": [
+    {
+      "titulo": "Futuros al alza tras la mejor semana del S&P 500 desde abril de 2025",
+      "resumen": "Antes de la apertura, los futuros del Nasdaq-100 suben cerca de 1% y los del S&P 500 alrededor de 0.5%, tras una semana en la que el S&P 500 ganó más de 5% y cerró el viernes en 7,297. La tecnología lidera el rebote mientras se moderan los temores sobre la IA, aunque no desaparecen.",
+      "fuente": "Yahoo Finance",
+      "url": "https://finance.yahoo.com/markets/live/stock-market-today-monday-november-30-dow-sp-500-nasdaq-tech-090524515.html",
+      "tickers": ["SPY", "QQQ"]
+    },
+    {
+      "titulo": "Semana clave de empleo antes de una posible subida de tasas de la Fed el 9 de diciembre",
+      "resumen": "El viernes 4 de diciembre sale el reporte de nóminas de noviembre; los analistas esperan unos 85,000 empleos nuevos. El mercado descuenta un alza de 0.25 puntos en la reunión de la Fed del 8–9 de diciembre, y un dato fuerte la reforzaría, lo que suele presionar a las acciones de crecimiento.",
+      "fuente": "TipRanks",
+      "url": "https://www.tipranks.com/news/stock-market-today-nov-30-markets-brace-for-huangs-testimony-and-jobs-report",
+      "tickers": []
+    },
+    {
+      "titulo": "Jensen Huang comparece ante el Congreso tras el salto de 20% de Nvidia",
+      "resumen": "Nvidia subió 20% la semana pasada, su mayor alza semanal desde 2023, tras el regreso de Huang como director general. Esta semana legisladores lo cuestionarán por su presunta relación con una supuesta espía china; el resultado puede mover a Nvidia y al resto del sector de chips de IA.",
+      "fuente": "TipRanks",
+      "url": "https://www.tipranks.com/news/stock-market-today-nov-30-markets-brace-for-huangs-testimony-and-jobs-report",
+      "tickers": ["NVDA"]
+    },
+    {
+      "titulo": "El petróleo sube: la OPEP+ no logra acuerdo y hay ataques a buques en Ormuz",
+      "resumen": "El Brent avanza cerca de 1.3% hasta unos 96.7 dólares y el WTI unos 1.5% hasta 84.3 dólares, luego de que la OPEP+ no alcanzó un acuerdo el fin de semana y se reportaron ataques a petroleros e instalaciones saudíes. Aun así, el crudo va hacia su primera caída mensual en cinco meses; un repunte presiona la inflación y las tasas.",
+      "fuente": "TipRanks",
+      "url": "https://www.tipranks.com/news/stock-market-today-nov-30-markets-brace-for-huangs-testimony-and-jobs-report",
+      "tickers": ["XLE"]
+    },
+    {
+      "titulo": "Meta: JPMorgan y Morgan Stanley recortan precio objetivo; UBS inicia con compra",
+      "resumen": "JPMorgan bajó su precio objetivo de Meta a 775 dólares desde 940 y Morgan Stanley a 720 desde 820, ambos por el mayor gasto previsto en 2027; los dos mantienen su recomendación positiva. UBS inició cobertura con objetivo de 815 dólares. El mercado sigue vigilando cómo el gasto en IA aprieta los márgenes de Meta.",
+      "fuente": "Wisevoter",
+      "url": "https://wisevoter.com/world/us/2026/11/30/meta-stock-rises-analysts-cut-price-targets",
+      "tickers": ["META"]
+    }
+  ],
+  "agenda": [
+    "Hoy: PMI de Chicago y encuesta manufacturera de la Fed de Dallas (noviembre)",
+    "Hoy: resultados de Rubrik (RBRK); arranca AWS re:Invent (30 nov–4 dic)",
+    "Hoy: inicia la conferencia GTC de Nvidia en Washington (30 nov–3 dic)"
+  ]
 }
