@@ -238,3 +238,25 @@ p { margin: 8px 4px; }
 .alerta h3 { margin: 4px 0; font-size: 16px; }
 .alerta p { margin: 0; font-size: 14px; color: var(--tenue); }
 .fecha-a { font-size: 12px; color: #a99bff; }
+/* Registro, código de 4 dígitos y tutorial */
+.puntos { display: flex; gap: 18px; justify-content: center; margin: 18px 0 6px; }
+.puntos span { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #8a7cf0; transition: background .15s; }
+.puntos span.lleno { background: #8a7cf0; }
+.chico { font-size: 14px; margin: 4px 0 10px; }
+.izq { text-align: left; }
+.onb { text-align: center; }
+.onb h2 { margin: 18px 0 6px; font-size: 22px; }
+.onb label { display: block; text-align: left; margin: 12px 0 6px; }
+.onb select, .tarjeta select { width: 100%; font-size: 16px; padding: 14px; border-radius: 14px; background: #151a23; color: var(--texto); border: 1px solid var(--borde); margin: 10px 0 14px; }
+.portada .lema { font-size: 20px; line-height: 1.4; color: #dcd9ee; margin: 18px 6px 28px; }
+.check { display: flex !important; gap: 10px; align-items: flex-start; font-size: 13px; line-height: 1.45; color: var(--tenue); margin: 16px 0 6px !important; }
+.check input { width: 20px; height: 20px; flex: none; margin-top: 1px; accent-color: #7b5cff; }
+.bio-ic, .tuto-ic { width: 84px; height: 84px; margin: 22px auto 4px; border-radius: 24px; display: grid; place-items: center; background: #1e1752; color: #a99bff; border: 1px solid #7b5cff; }
+.bio-ic svg, .tuto-ic svg { width: 44px; height: 44px; }
+.tutorial { padding-top: 40px; position: relative; }
+.tuto-txt { font-size: 17px; line-height: 1.55; color: #cfcce3; margin: 6px 4px 22px; min-height: 130px; }
+.pasos-t { display: flex; gap: 8px; justify-content: center; margin-bottom: 18px; }
+.pasos-t span { width: 8px; height: 8px; border-radius: 4px; background: #34305a; transition: width .2s; }
+.pasos-t span.act { width: 24px; background: #8a7cf0; }
+.saltar { position: absolute; top: 12px; right: 0; background: none; border: 0; color: var(--tenue); font: inherit; padding: 10px; cursor: pointer; }
+.onb input[type="email"], .onb input[type="password"], .onb input[type="text"] { letter-spacing: normal; font-size: 16px; text-align: left; padding: 14px; width: 100%; box-sizing: border-box; }

@@ -14,7 +14,6 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
   const desdeB64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
-  const dinero = (v) => (v == null || !isFinite(v) ? "—" : "$" + v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
   const pct = (v) => (v > 0 ? "+" : "") + (v * 100).toFixed(0) + "%";
   const fechaLarga = (iso) => { const [a, m, d] = iso.split("-").map(Number); return new Date(a, m - 1, d).toLocaleDateString("es", { day: "numeric", month: "long", year: "numeric" }); };
 
@@ -38,10 +37,85 @@
   async function cifrar(k, obj) { const iv = crypto.getRandomValues(new Uint8Array(12)); const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, k, enc.encode(JSON.stringify(obj))); return { iv: b64(iv), ct: b64(ct) }; }
   async function descifrar(k, iv, ct) { const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: desdeB64(iv) }, k, desdeB64(ct)); return JSON.parse(dec.decode(pt)); }
   const vacio = () => ({ version: 1, edits: {}, mkt: null, mktDe: null, excl: true });
-  async function guardarPrivado() { const { iv, ct } = await cifrar(llave, privado); await almacen.guardar("boveda", { v: 1, sal: b64(sal), iv, ct }); }
-  async function crearBoveda(codigo) { sal = crypto.getRandomValues(new Uint8Array(16)); llave = await derivarLlave(codigo, sal); privado = vacio(); await guardarPrivado(); }
+  // ── Idioma, país y moneda
+  const PAISES = [
+    ["US", "Estados Unidos", "United States", "en", "USD", "en-US"], ["CO", "Colombia", "Colombia", "es", "COP", "es-CO"], ["MX", "México", "Mexico", "es", "MXN", "es-MX"],
+    ["ES", "España", "Spain", "es", "EUR", "es-ES"], ["AR", "Argentina", "Argentina", "es", "ARS", "es-AR"], ["CL", "Chile", "Chile", "es", "CLP", "es-CL"],
+    ["PE", "Perú", "Peru", "es", "PEN", "es-PE"], ["EC", "Ecuador", "Ecuador", "es", "USD", "es-EC"], ["VE", "Venezuela", "Venezuela", "es", "USD", "es-VE"],
+    ["PA", "Panamá", "Panama", "es", "USD", "es-PA"], ["CR", "Costa Rica", "Costa Rica", "es", "CRC", "es-CR"], ["DO", "República Dominicana", "Dominican Republic", "es", "DOP", "es-DO"],
+    ["GT", "Guatemala", "Guatemala", "es", "GTQ", "es-GT"], ["HN", "Honduras", "Honduras", "es", "HNL", "es-HN"], ["SV", "El Salvador", "El Salvador", "es", "USD", "es-SV"],
+    ["NI", "Nicaragua", "Nicaragua", "es", "NIO", "es-NI"], ["PR", "Puerto Rico", "Puerto Rico", "es", "USD", "es-PR"], ["UY", "Uruguay", "Uruguay", "es", "UYU", "es-UY"],
+    ["BO", "Bolivia", "Bolivia", "es", "BOB", "es-BO"], ["PY", "Paraguay", "Paraguay", "es", "PYG", "es-PY"], ["CA", "Canadá", "Canada", "en", "CAD", "en-CA"],
+    ["GB", "Reino Unido", "United Kingdom", "en", "GBP", "en-GB"], ["BR", "Brasil", "Brazil", "en", "BRL", "pt-BR"], ["OT", "Otro país", "Other country", "en", "USD", "en-US"],
+  ].map(([c, es, en, idioma, moneda, locale]) => ({ c, es, en, idioma, moneda, locale }));
+  const ZONAS = { "America/Bogota": "CO", "America/Mexico_City": "MX", "Europe/Madrid": "ES", "America/Argentina/Buenos_Aires": "AR", "America/Santiago": "CL", "America/Lima": "PE", "America/Guayaquil": "EC", "America/Caracas": "VE", "America/Panama": "PA", "America/Costa_Rica": "CR", "America/Santo_Domingo": "DO", "America/Guatemala": "GT", "America/Tegucigalpa": "HN", "America/El_Salvador": "SV", "America/Managua": "NI", "America/Puerto_Rico": "PR", "America/Montevideo": "UY", "America/La_Paz": "BO", "America/Asuncion": "PY", "America/Toronto": "CA", "Europe/London": "GB", "America/Sao_Paulo": "BR" };
+  const paisSugerido = () => { const z = ZONAS[Intl.DateTimeFormat().resolvedOptions().timeZone]; if (z) return z; const r = (navigator.language || "").split("-")[1]?.toUpperCase(); return PAISES.some((p) => p.c === r) ? r : navigator.language?.startsWith("es") ? "CO" : "US"; };
+  let metaPais = null, FX = null; // metaPais: país guardado fuera del cifrado (solo idioma y moneda, nada personal)
+  const PAIS = () => PAISES.find((p) => p.c === (privado?.pais || metaPais)) || PAISES[0];
+  const idioma = () => PAIS().idioma;
+  const cargarFX = () => fetch("fx.json?t=" + Date.now(), { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((x) => { if (x?.tasas) FX = x; }).catch(() => {});
+  // Precios: se guardan en dólares y se muestran en la moneda del país con la tasa del día.
+  const dinero = (v) => {
+    if (v == null || !isFinite(v)) return "—";
+    const p = PAIS(), tasa = p.moneda === "USD" ? 1 : FX?.tasas?.[p.moneda];
+    if (!tasa) return "$" + v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const x = v * tasa, dec = tasa >= 50 || Math.abs(x) >= 100000 ? 0 : 2;
+    if (p.moneda === "USD") return "$" + x.toLocaleString(p.locale, { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    return new Intl.NumberFormat(p.locale, { style: "currency", currency: p.moneda, currencyDisplay: "code", minimumFractionDigits: dec, maximumFractionDigits: dec }).format(x);
+  };
+  const TX = {
+    es: { bienvenida: "Investigación de nivel profesional para invertir con datos.", crear: "Crear mi cuenta", pais: "¿En qué país vives?", paisAyuda: "Con esto elegimos el idioma y la moneda de la app. Puedes cambiarlo luego en Perfil.", seguir: "Continuar", cuenta: "Crea tu cuenta", correo: "Correo electrónico", clave: "Contraseña", clave2: "Repite la contraseña", claveAyuda: "Mínimo 8 caracteres, con letras y números.", acepto: "Acepto los Términos de uso y entiendo que Harlynk Prime ofrece información general y educativa, no asesoría de inversión personalizada.", errCorreo: "Escribe un correo válido.", errClave: "La contraseña debe tener al menos 8 caracteres, con letras y números.", errClave2: "Las contraseñas no coinciden.", errAcepto: "Debes aceptar los Términos para continuar.", pin: "Crea tu código de 4 dígitos", pinAyuda: "Lo usarás para abrir la app rápido.", pin2: "Escribe el mismo código otra vez", errPin2: "Los códigos no coinciden. Empieza de nuevo.", bio: "Abre con tu cara o tu huella", bioAyuda: "Usa Face ID, Touch ID o la huella de tu teléfono en lugar del código.", bioSi: "Activar", bioNo: "Ahora no", bioNoSoporta: "Este teléfono todavía no permite desbloquear apps web con la cara o la huella. Puedes usar tu código.", bioListo: "Desbloqueo activado", protegiendo: "Protegiendo tu cuenta…", abrir: "Escribe tu código", conBio: "Usar cara o huella", olvide: "Olvidé mi código", entrarClave: "Entra con tu correo y contraseña", errEntrar: "Correo o contraseña incorrectos.", nuevoPin: "Ahora crea un código nuevo", cero: "Empezar de cero", ceroConf: "Empezar de cero borra tu cuenta y tus ajustes de este teléfono. ¿Continuar?", incorrecto: "Código incorrecto.", espera: "Espera {s} segundos.", completar: "Completa tu cuenta", completarAyuda: "Harlynk Prime ahora tiene cuentas. Tus ajustes se conservan.", omitir: "Omitir", siguiente: "Siguiente", empezar: "Empezar", local: "Tu cuenta y tus datos quedan cifrados en este teléfono.", nav_mercado: "Mercado", nav_noticias: "Noticias", nav_prime: "Prime", nav_portafolio: "Mi portafolio", m_ajustes: "Ajustes", m_perfil: "Perfil", m_supuestos: "Supuestos", m_metodo: "Cómo se calcula", m_historial: "Historial", m_tutorial: "Tutorial", m_bloquear: "Bloquear" },
+    en: { bienvenida: "Professional-grade research to invest with data.", crear: "Create my account", pais: "Where do you live?", paisAyuda: "This sets the app's language and currency. You can change it later in Profile.", seguir: "Continue", cuenta: "Create your account", correo: "Email", clave: "Password", clave2: "Repeat password", claveAyuda: "At least 8 characters, with letters and numbers.", acepto: "I accept the Terms of Use and understand that Harlynk Prime provides general, educational information, not personalized investment advice.", errCorreo: "Enter a valid email.", errClave: "Password must be at least 8 characters, with letters and numbers.", errClave2: "Passwords don't match.", errAcepto: "You must accept the Terms to continue.", pin: "Create your 4-digit code", pinAyuda: "You'll use it to open the app quickly.", pin2: "Enter the same code again", errPin2: "Codes don't match. Start again.", bio: "Unlock with your face or fingerprint", bioAyuda: "Use Face ID, Touch ID or your phone's fingerprint instead of the code.", bioSi: "Turn on", bioNo: "Not now", bioNoSoporta: "This phone doesn't yet allow web apps to unlock with face or fingerprint. You can use your code.", bioListo: "Unlock turned on", protegiendo: "Securing your account…", abrir: "Enter your code", conBio: "Use face or fingerprint", olvide: "I forgot my code", entrarClave: "Sign in with your email and password", errEntrar: "Wrong email or password.", nuevoPin: "Now create a new code", cero: "Start over", ceroConf: "Starting over deletes your account and settings from this phone. Continue?", incorrecto: "Wrong code.", espera: "Wait {s} seconds.", completar: "Complete your account", completarAyuda: "Harlynk Prime now has accounts. Your settings are kept.", omitir: "Skip", siguiente: "Next", empezar: "Get started", local: "Your account and data stay encrypted on this phone.", nav_mercado: "Market", nav_noticias: "News", nav_prime: "Prime", nav_portafolio: "My portfolio", m_ajustes: "Settings", m_perfil: "Profile", m_supuestos: "Assumptions", m_metodo: "How it's calculated", m_historial: "History", m_tutorial: "Tutorial", m_bloquear: "Lock" },
+  };
+  const T = (k, v) => { let s = (TX[idioma()] || TX.es)[k] ?? TX.es[k] ?? k; if (v) for (const [a, b] of Object.entries(v)) s = s.replace("{" + a + "}", b); return s; };
+
+  // ── Bóveda v2: una llave de datos al azar, envuelta por el código, por la contraseña y (si hay) por la cara/huella.
+  let bov = null, llaveCruda = null;
+  const aLlave = (raw) => crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
+  async function envolver(kek, raw) { const iv = crypto.getRandomValues(new Uint8Array(12)); return { iv: b64(iv), ct: b64(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, kek, raw)) }; }
+  const desenvolver = async (kek, w) => new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: desdeB64(w.iv) }, kek, desdeB64(w.ct)));
+  async function envolverCon(secreto) { const s = crypto.getRandomValues(new Uint8Array(16)); return { sal: b64(s), ...(await envolver(await derivarLlave(secreto, s), llaveCruda)) }; }
+  const secretoClave = (correo, clave) => correo.trim().toLowerCase() + "\u0000" + clave;
+  async function guardarPrivado() {
+    if (!bov) { const { iv, ct } = await cifrar(llave, privado); return almacen.guardar("boveda", { v: 1, sal: b64(sal), iv, ct }); }
+    const { iv, ct } = await cifrar(llave, privado); bov.iv = iv; bov.ct = ct; bov.meta = { ...bov.meta, pais: privado.pais }; metaPais = privado.pais; await almacen.guardar("boveda", bov);
+  }
+  async function crearCuenta({ correo, clave, pin, pais }) {
+    if (!privado) privado = vacio();
+    llaveCruda = crypto.getRandomValues(new Uint8Array(32)); llave = await aLlave(llaveCruda);
+    Object.assign(privado, { correo: correo.trim().toLowerCase(), pais, creada: privado.creada || new Date().toISOString() });
+    bov = { v: 2, meta: { pais, pinLen: pin.length, bio: null }, envolturas: { pin: await envolverCon(pin), clave: await envolverCon(secretoClave(correo, clave)) } };
+    await guardarPrivado(); navigator.storage?.persist?.().catch(() => {});
+  }
+  async function abrirCon(tipo, secreto) {
+    const w = bov.envolturas[tipo]; const raw = await desenvolver(await derivarLlave(secreto, desdeB64(w.sal)), w);
+    const k = await aLlave(raw); privado = await descifrar(k, bov.iv, bov.ct); llaveCruda = raw; llave = k;
+  }
+  async function cambiarPin(pin) { bov.envolturas.pin = await envolverCon(pin); bov.meta.pinLen = pin.length; await guardarPrivado(); }
   async function abrirBoveda(codigo) { const b = await almacen.obtener("boveda"); const s = desdeB64(b.sal); const k = await derivarLlave(codigo, s); privado = await descifrar(k, b.iv, b.ct); sal = s; llave = k; }
-  function bloquear() { clearInterval(relojVivo); vivos = {}; llave = null; privado = null; detalleDe = null; pintarBloqueo(); }
+  function bloquear() { clearInterval(relojVivo); vivos = {}; llave = null; llaveCruda = null; privado = null; detalleDe = null; pintarBloqueo(); }
+
+  // Cara o huella (WebAuthn con la extensión PRF): el teléfono entrega un secreto solo tras verificar al usuario; con él se envuelve la llave.
+  const bioDisponible = async () => !!(window.PublicKeyCredential && (await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable?.().catch(() => false)));
+  async function prfDe(id, salPrf) {
+    const a = await navigator.credentials.get({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), allowCredentials: [{ type: "public-key", id }], userVerification: "required", timeout: 60000, extensions: { prf: { eval: { first: salPrf } } } } });
+    const r = a.getClientExtensionResults()?.prf?.results?.first; if (!r) throw new Error("sin-prf"); return new Uint8Array(r);
+  }
+  async function activarBio() {
+    const salPrf = crypto.getRandomValues(new Uint8Array(32));
+    const c = await navigator.credentials.create({ publicKey: { rp: { name: "Harlynk Prime", id: location.hostname }, user: { id: crypto.getRandomValues(new Uint8Array(16)), name: privado.correo || "usuario", displayName: privado.correo || "Harlynk Prime" }, challenge: crypto.getRandomValues(new Uint8Array(32)), pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }], authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "preferred" }, timeout: 60000, extensions: { prf: { eval: { first: salPrf } } } } });
+    const id = new Uint8Array(c.rawId), ext = c.getClientExtensionResults()?.prf;
+    if (ext && ext.enabled === false) throw new Error("sin-prf");
+    const sec = ext?.results?.first ? new Uint8Array(ext.results.first) : await prfDe(id, salPrf);
+    const kek = await crypto.subtle.importKey("raw", await crypto.subtle.digest("SHA-256", sec), "AES-GCM", false, ["encrypt", "decrypt"]);
+    bov.envolturas.bio = { id: b64(id), salPrf: b64(salPrf), ...(await envolver(kek, llaveCruda)) }; bov.meta.bio = true; await guardarPrivado();
+  }
+  async function abrirConBio() {
+    const w = bov.envolturas.bio, sec = await prfDe(desdeB64(w.id), desdeB64(w.salPrf));
+    const kek = await crypto.subtle.importKey("raw", await crypto.subtle.digest("SHA-256", sec), "AES-GCM", false, ["encrypt", "decrypt"]);
+    const raw = await desenvolver(kek, w), k = await aLlave(raw); privado = await descifrar(k, bov.iv, bov.ct); llaveCruda = raw; llave = k;
+  }
+  async function quitarBio() { delete bov.envolturas.bio; bov.meta.bio = null; await guardarPrivado(); }
 
   // ── Íconos
   const IC = {
@@ -57,53 +131,162 @@
   IC.ajustes = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
   IC.noticias = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h12v16H6a2 2 0 0 1-2-2V7"/><path d="M17 8h3v10a2 2 0 0 1-2 2"/><path d="M8 8h6M8 12h6M8 16h4"/></svg>';
   IC.perfil = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>';
+  IC.huella = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 11v3a8 8 0 0 1-1.5 4.5"/><path d="M8 9.5a4 4 0 0 1 8 0V14a12 12 0 0 1-.8 4"/><path d="M5 12V9.5a7 7 0 0 1 12.5-4.3"/><path d="M19 9.5V14a15 15 0 0 1-.5 3.5"/><path d="M5 16a15 15 0 0 0 .5-2"/></svg>';
   IC.prime = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/><path d="M5 19h14"/></svg>';
   const NOMBRES = { mercado: "Mercado", portafolio: "Mi portafolio" };
   const PAGINAS = { ajustes: "Ajustes", perfil: "Perfil", supuestos: "Supuestos", metodo: "Cómo se calcula", historial: "Historial" };
   const INDICES = [["SPY", "S&P 500"], ["QQQ", "Nasdaq 100"], ["DIA", "Dow Jones"], ["IWM", "Russell 2000"], ["BINANCE:BTCUSDT", "Bitcoin"]];
 
-  // ── Bloqueo (teclado propio, igual que Patrimonio)
+  // ── Teclado numérico y pantallas de bienvenida, registro, bloqueo y tutorial
   const teclado = () => `<div class="teclado">${["1","2","3","4","5","6","7","8","9"].map((d) => `<button class="tecla" data-d="${d}">${d}</button>`).join("")}<button class="tecla tenue" data-d="borrar" aria-label="Borrar">⌫</button><button class="tecla" data-d="0">0</button><button class="tecla tenue" data-d="limpiar" aria-label="Limpiar">C</button></div>`;
-  function conectarTeclado(campo) {
-    $$(".tecla").forEach((t) => (t.onclick = () => { const c = $(campo); if (t.dataset.d === "borrar") c.value = c.value.slice(0, -1); else if (t.dataset.d === "limpiar") c.value = ""; else if (c.value.length < 64) c.value += t.dataset.d; $("#err").textContent = ""; }));
-  }
-  function tecladoSistema(id, auto) {
-    const n = document.createElement("input"); Object.assign(n, { id, type: "password", autocomplete: auto, value: "" });
-    $("#" + id).replaceWith(n); $(".teclado")?.classList.add("oculto"); $("#cambiar")?.classList.add("oculto"); $("#err").textContent = "Toca el campo y escribe tu código.";
+  const marca = () => `<img src="iconos/logo.svg" alt=""><h1 class="marca">HARLYNK <span>PRIME</span></h1><p class="por">by Harlynk Technologies</p>`;
+  // Pantalla de código con puntos: llama alCompletar(código) al llegar a n dígitos.
+  function pantallaPin({ titulo, ayuda = "", n = 4, extra = "", alCompletar }) {
+    let v = "";
+    $("#app").innerHTML = `<div class="bloqueo">${marca()}<p class="tenue" id="ins">${esc(titulo)}</p>${ayuda ? `<p class="tenue chico">${esc(ayuda)}</p>` : ""}
+      <div class="puntos" aria-live="polite">${Array.from({ length: n }, () => "<span></span>").join("")}</div><div class="error" id="err"></div>${teclado()}${extra}</div>`;
+    const pinta = () => $$(".puntos span").forEach((s, i) => s.classList.toggle("lleno", i < v.length));
+    const ocupado = { v: false };
+    $$(".tecla").forEach((t) => (t.onclick = async () => {
+      if (ocupado.v) return; const d = t.dataset.d; $("#err").textContent = "";
+      if (d === "borrar") v = v.slice(0, -1); else if (d === "limpiar") v = ""; else if (v.length < n) v += d;
+      pinta();
+      if (v.length === n) { ocupado.v = true; const c = v; const ok = await alCompletar(c); ocupado.v = false; if (ok === false) { v = ""; pinta(); } }
+    }));
   }
   async function pintarBloqueo() {
-    $(".nav")?.remove();
-    const existe = await almacen.obtener("boveda"), app = $("#app");
-    if (!existe) {
-      let primero = null;
-      app.innerHTML = `<div class="bloqueo"><img src="iconos/logo.svg" alt=""><h1 class="marca">HARLYNK <span>PRIME</span></h1><p class="por">by Harlynk Technologies</p>
-        <p class="tenue" id="ins">Crea un código de al menos 6 números para proteger la app.</p>
-        <input id="c1" type="password" autocomplete="off" readonly aria-label="Código"><div class="error" id="err"></div>${teclado()}
-        <button class="btn" id="crear">Continuar</button><button class="btn secundario" id="cambiar">Prefiero un código con letras</button>
-        <div class="nota"><strong>Importante:</strong> si olvidas el código puedes empezar de cero; solo perderías tus ajustes guardados en este teléfono.</div></div>`;
-      conectarTeclado("#c1"); $("#cambiar").onclick = () => tecladoSistema("c1", "new-password");
-      $("#crear").onclick = async () => {
-        const v = $("#c1").value;
-        if (primero === null) { if (v.length < 6) return ($("#err").textContent = "El código debe tener al menos 6 caracteres."); primero = v; $("#c1").value = ""; $("#ins").textContent = "Escribe el mismo código otra vez para confirmarlo."; $("#crear").textContent = "Crear y entrar"; return; }
-        if (v !== primero) { primero = null; $("#c1").value = ""; $("#ins").textContent = "Crea un código de al menos 6 números."; $("#crear").textContent = "Continuar"; return ($("#err").textContent = "Los códigos no coinciden. Empieza de nuevo."); }
-        $("#crear").disabled = true; $("#crear").textContent = "Protegiendo…";
-        await crearBoveda(v); navigator.storage?.persist?.().catch(() => {}); entrar();
+    $(".nav")?.remove(); document.body.classList.remove("tuto");
+    const b = await almacen.obtener("boveda");
+    if (!b) { bov = null; return pintarRegistro({ paso: "inicio" }); }
+    if (b.v !== 2) return pintarBloqueoV1();
+    bov = b; metaPais = b.meta?.pais || null;
+    const intentar = async (codigo) => {
+      if (Date.now() < esperaHasta) { $("#err").textContent = T("espera", { s: Math.ceil((esperaHasta - Date.now()) / 1000) }); return false; }
+      try { await abrirCon("pin", codigo); intentos = 0; entrar(); return true; }
+      catch { intentos++; if (intentos >= 5) esperaHasta = Date.now() + 30000 * 2 ** (intentos - 5); $("#err").textContent = T("incorrecto"); return false; }
+    };
+    pantallaPin({ titulo: T("abrir"), n: b.meta.pinLen || 4, alCompletar: intentar,
+      extra: `${b.meta.bio ? `<button class="btn prime" id="conBio">${T("conBio")}</button>` : ""}<button class="btn secundario" id="olvide">${T("olvide")}</button>` });
+    $("#conBio") && ($("#conBio").onclick = async () => { try { await abrirConBio(); intentos = 0; entrar(); } catch { $("#err").textContent = ""; } });
+    $("#olvide").onclick = pintarOlvide;
+  }
+  function pintarOlvide() {
+    $("#app").innerHTML = `<div class="bloqueo onb">${marca()}<h2>${T("entrarClave")}</h2>
+      <label for="oc">${T("correo")}</label><input id="oc" type="email" autocomplete="username" inputmode="email">
+      <label for="ok2">${T("clave")}</label><input id="ok2" type="password" autocomplete="current-password">
+      <div class="error" id="err"></div><button class="btn prime" id="entrarC">${T("seguir")}</button>
+      <button class="btn secundario" id="atras">‹</button><button class="btn peligro" id="cero">${T("cero")}</button></div>`;
+    $("#atras").onclick = pintarBloqueo;
+    $("#cero").onclick = async () => { if (!confirm(T("ceroConf"))) return; await almacen.borrar("boveda"); bov = null; pintarBloqueo(); };
+    $("#entrarC").onclick = async () => {
+      $("#entrarC").disabled = true;
+      try { await abrirCon("clave", secretoClave($("#oc").value, $("#ok2").value)); }
+      catch { $("#entrarC").disabled = false; return ($("#err").textContent = T("errEntrar")); }
+      nuevoPin(async (pin) => { await cambiarPin(pin); intentos = 0; entrar(); });
+    };
+  }
+  // Pide un código de 4 dígitos dos veces y llama listo(pin).
+  function nuevoPin(listo, titulo) {
+    pantallaPin({ titulo: titulo || T("pin"), ayuda: T("pinAyuda"), alCompletar: async (p1) => {
+      pantallaPin({ titulo: T("pin2"), alCompletar: async (p2) => {
+        if (p1 !== p2) { nuevoPin(listo, titulo); $("#err").textContent = T("errPin2"); return false; }
+        $("#ins").textContent = T("protegiendo"); await listo(p1); return true;
+      } });
+      return true;
+    } });
+  }
+  // Registro: inicio → país → cuenta → código → cara/huella → tutorial. "migrar" = usuario de antes que ya tenía ajustes.
+  function pintarRegistro(r) {
+    const app = $("#app");
+    if (r.paso === "inicio") {
+      metaPais = metaPais || paisSugerido();
+      app.innerHTML = `<div class="bloqueo onb portada">${marca()}<p class="lema">${T("bienvenida")}</p>
+        <button class="btn prime" id="crear">${T("crear")}</button><p class="tenue chico">${T("local")}</p></div>`;
+      $("#crear").onclick = () => pintarRegistro({ ...r, paso: "pais" });
+      return;
+    }
+    if (r.paso === "pais") {
+      const sel = r.pais || metaPais || paisSugerido();
+      app.innerHTML = `<div class="bloqueo onb">${marca()}${r.migrar ? `<h2>${T("completar")}</h2><p class="tenue chico">${T("completarAyuda")}</p>` : ""}
+        <h2>${T("pais")}</h2><p class="tenue chico">${T("paisAyuda")}</p>
+        <select id="pais" aria-label="${T("pais")}">${PAISES.map((p) => `<option value="${p.c}" ${p.c === sel ? "selected" : ""}>${esc(idioma() === "en" ? p.en : p.es)} · ${p.moneda}</option>`).join("")}</select>
+        <button class="btn prime" id="seguir">${T("seguir")}</button></div>`;
+      $("#pais").onchange = () => { metaPais = $("#pais").value; if (privado) privado.pais = metaPais; pintarRegistro({ ...r, pais: metaPais }); };
+      $("#seguir").onclick = () => { metaPais = $("#pais").value; pintarRegistro({ ...r, pais: metaPais, paso: "cuenta" }); };
+      return;
+    }
+    if (r.paso === "cuenta") {
+      app.innerHTML = `<div class="bloqueo onb">${marca()}<h2>${T("cuenta")}</h2>
+        <label for="rc">${T("correo")}</label><input id="rc" type="email" autocomplete="username" inputmode="email" value="${esc(r.correo || "")}">
+        <label for="rk">${T("clave")}</label><input id="rk" type="password" autocomplete="new-password"><p class="tenue chico izq">${T("claveAyuda")}</p>
+        <label for="rk2">${T("clave2")}</label><input id="rk2" type="password" autocomplete="new-password">
+        <label class="check"><input type="checkbox" id="acepto"><span>${T("acepto")}</span></label>
+        <div class="error" id="err"></div><button class="btn prime" id="seguir">${T("seguir")}</button><button class="btn secundario" id="atras">‹</button></div>`;
+      $("#atras").onclick = () => pintarRegistro({ ...r, paso: "pais" });
+      $("#seguir").onclick = () => {
+        const correo = $("#rc").value.trim(), clave = $("#rk").value, err = $("#err");
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(correo)) return (err.textContent = T("errCorreo"));
+        if (clave.length < 8 || !/[a-zA-Z]/.test(clave) || !/\d/.test(clave)) return (err.textContent = T("errClave"));
+        if (clave !== $("#rk2").value) return (err.textContent = T("errClave2"));
+        if (!$("#acepto").checked) return (err.textContent = T("errAcepto"));
+        nuevoPin(async (pin) => {
+          await crearCuenta({ correo, clave, pin, pais: r.pais });
+          if (!privado.terminos) { privado.terminos = new Date().toISOString(); await guardarPrivado(); }
+          (await bioDisponible()) ? pintarRegistro({ paso: "bio" }) : pintarTutorial(false);
+        });
       };
       return;
     }
-    app.innerHTML = `<div class="bloqueo"><img src="iconos/logo.svg" alt=""><h1 class="marca">HARLYNK <span>PRIME</span></h1><p class="por">by Harlynk Technologies</p><p class="tenue">Escribe tu código para abrir.</p>
+    if (r.paso === "bio") {
+      app.innerHTML = `<div class="bloqueo onb">${marca()}<div class="bio-ic">${IC.huella}</div><h2>${T("bio")}</h2><p class="tenue chico">${T("bioAyuda")}</p>
+        <div class="error" id="err"></div><button class="btn prime" id="si">${T("bioSi")}</button><button class="btn secundario" id="no">${T("bioNo")}</button></div>`;
+      $("#no").onclick = () => pintarTutorial(false);
+      $("#si").onclick = async () => {
+        $("#si").disabled = true;
+        try { await activarBio(); toast(T("bioListo")); pintarTutorial(false); }
+        catch (e) { $("#si").disabled = false; if (e?.name === "NotAllowedError") return; $("#err").textContent = T("bioNoSoporta"); $("#si").classList.add("oculto"); $("#no").textContent = T("seguir"); }
+      };
+    }
+  }
+  // Usuarios de la versión anterior (código de 6+): abren como antes y completan su cuenta una sola vez.
+  function pintarBloqueoV1() {
+    $("#app").innerHTML = `<div class="bloqueo">${marca()}<p class="tenue">Escribe tu código para abrir.</p>
       <input id="cod" type="password" autocomplete="off" readonly aria-label="Código"><div class="error" id="err"></div>${teclado()}
-      <button class="btn" id="abrir">Abrir</button><button class="btn secundario" id="cambiar">Mi código tiene letras: usar teclado</button>
-      <button class="btn peligro" id="empezar">Olvidé mi código: empezar de cero</button></div>`;
-    conectarTeclado("#cod"); $("#cambiar").onclick = () => tecladoSistema("cod", "current-password");
-    $("#empezar").onclick = async () => { if (!confirm("Empezar de cero borra tus ajustes guardados en este teléfono y te pide un código nuevo. Los datos de las acciones no se pierden. ¿Continuar?")) return; await almacen.borrar("boveda"); pintarBloqueo(); };
-    const intentar = async () => {
-      if (Date.now() < esperaHasta) return ($("#err").textContent = `Espera ${Math.ceil((esperaHasta - Date.now()) / 1000)} segundos.`);
-      $("#abrir").disabled = true; $("#abrir").textContent = "Abriendo…";
-      try { await abrirBoveda($("#cod").value); intentos = 0; entrar(); }
-      catch { intentos++; if (intentos >= 5) esperaHasta = Date.now() + 30000 * 2 ** (intentos - 5); $("#err").textContent = "Código incorrecto."; $("#abrir").disabled = false; $("#abrir").textContent = "Abrir"; $("#cod").value = ""; }
+      <button class="btn" id="abrir">Abrir</button><button class="btn peligro" id="empezar">Olvidé mi código: empezar de cero</button></div>`;
+    $$(".tecla").forEach((t) => (t.onclick = () => { const c = $("#cod"); if (t.dataset.d === "borrar") c.value = c.value.slice(0, -1); else if (t.dataset.d === "limpiar") c.value = ""; else if (c.value.length < 64) c.value += t.dataset.d; $("#err").textContent = ""; }));
+    $("#empezar").onclick = async () => { if (!confirm("Empezar de cero borra tus ajustes guardados en este teléfono. ¿Continuar?")) return; await almacen.borrar("boveda"); pintarBloqueo(); };
+    $("#abrir").onclick = async () => {
+      $("#abrir").disabled = true;
+      try { await abrirBoveda($("#cod").value); pintarRegistro({ paso: "pais", migrar: true }); }
+      catch { $("#err").textContent = "Código incorrecto."; $("#abrir").disabled = false; $("#cod").value = ""; }
     };
-    $("#abrir").onclick = intentar; $("#cod").onkeydown = (e) => e.key === "Enter" && intentar();
+  }
+  const TUTORIAL = {
+    es: [["mercado", "Mercado", "El mapa de calor del S&P 500 muestra en segundos qué sube (verde) y qué baja (rojo). Arriba ves los índices principales y abajo las 10 empresas más grandes."],
+      ["buscar", "Busca cualquier acción", "Toca la lupa y escribe el ticker o el nombre. Verás precio, rango del día, capitalización, P/E y dividendo."],
+      ["metodo", "Valor justo e intrínseco", "Calculamos cuánto vale cada empresa con los mismos modelos que usan Morningstar, GuruFocus e InvestingPro. Verde: cotiza 10% o más por debajo de su valor. Amarillo: cerca. Rojo: 10% o más por encima."],
+      ["noticias", "Noticias", "Cada día de bolsa: las 5 noticias que mueven el mercado y las 10 acciones que más suben y más bajan."],
+      ["prime", "Harlynk Prime", "Con Prime tienes el Top 3 del mes, las alertas de Harvey (Shelby Ortiz Capital) y el valor justo ilimitado del S&P 500. El plan gratis incluye 3 valoraciones por mes."],
+      ["portafolio", "Mi portafolio", "Tus acciones con su precio, valor justo e intrínseco lado a lado. Los valores se actualizan el día 20 de cada mes con los nuevos resultados."],
+      ["candado", "Seguro y privado", "Tus datos quedan cifrados en este teléfono. La app se bloquea sola a los 2 minutos; ábrela con tu código, tu cara o tu huella."]],
+    en: [["mercado", "Market", "The S&P 500 heat map shows in seconds what's up (green) and down (red). At the top are the main indexes; below, the 10 largest companies."],
+      ["buscar", "Search any stock", "Tap the magnifier and type a ticker or name. You'll see price, day range, market cap, P/E and dividend."],
+      ["metodo", "Fair and intrinsic value", "We estimate what each company is worth with the same models Morningstar, GuruFocus and InvestingPro use. Green: trades 10%+ below its value. Yellow: close. Red: 10%+ above."],
+      ["noticias", "News", "Every market day: the 5 stories moving the market and the 10 biggest gainers and losers."],
+      ["prime", "Harlynk Prime", "Prime gives you the monthly Top 3, Harvey's alerts (Shelby Ortiz Capital) and unlimited fair values for the S&P 500. The free plan includes 3 valuations a month."],
+      ["portafolio", "My portfolio", "Your stocks with price, fair value and intrinsic value side by side. Values update on the 20th of each month with new earnings."],
+      ["candado", "Safe and private", "Your data stays encrypted on this phone. The app locks itself after 2 minutes; open it with your code, face or fingerprint."]],
+  };
+  function pintarTutorial(desdeMenu, i = 0) {
+    const pasos = TUTORIAL[idioma()] || TUTORIAL.es, [ic, tit, txt] = pasos[i], ultimo = i === pasos.length - 1;
+    document.body.classList.add("tuto");
+    $("#app").innerHTML = `<div class="bloqueo onb tutorial"><button class="saltar" id="saltar">${T("omitir")}</button>
+      <div class="tuto-ic">${IC[ic]}</div><h2>${esc(tit)}</h2><p class="tuto-txt">${esc(txt)}</p>
+      <div class="pasos-t">${pasos.map((_, k) => `<span class="${k === i ? "act" : ""}"></span>`).join("")}</div>
+      <button class="btn prime" id="sig">${ultimo ? T("empezar") : T("siguiente")}</button>${i ? '<button class="btn secundario" id="ant">‹</button>' : ""}</div>`;
+    const fin = () => { document.body.classList.remove("tuto"); if (desdeMenu) { pintarNav(); volver(); } else { privado.tutorial = true; guardarPrivado(); entrar(); } };
+    $("#saltar").onclick = fin; $("#sig").onclick = () => (ultimo ? fin() : pintarTutorial(desdeMenu, i + 1));
+    $("#ant") && ($("#ant").onclick = () => pintarTutorial(desdeMenu, i - 1));
   }
 
   // ── Datos y cálculos
@@ -150,7 +333,7 @@
   }
   function pintarNav() {
     $(".nav")?.remove(); const n = document.createElement("nav"); n.className = "nav";
-    n.innerHTML = `<button data-v="mercado">${IC.mercado}Mercado</button><button data-v="noticias">${IC.noticias}Noticias</button><button data-v="prime">${IC.prime}Prime</button><button data-v="portafolio">${IC.portafolio}Mi portafolio</button>`;
+    n.innerHTML = ["mercado", "noticias", "prime", "portafolio"].map((v) => `<button data-v="${v}">${IC[v]}${T("nav_" + v)}</button>`).join("");
     document.body.appendChild(n); $$("button", n).forEach((b) => (b.onclick = () => { vista = b.dataset.v; detalleDe = null; fichaDe = null; pila = []; pintar(); }));
   }
   const cabeza = (t, sub) => `${pila.length ? '<button class="volver" id="volver">‹ Volver</button>' : ""}<div class="cabeza"><div><h1>${t}</h1>${sub ? `<div class="sub">${sub}</div>` : ""}</div>
@@ -174,10 +357,12 @@
   }
   function abrirMenu() {
     menuAbierto = true; const f = document.createElement("div"); f.className = "velo"; f.id = "velo";
-    f.innerHTML = `<div class="menu" role="menu">${Object.entries({ ajustes: IC.ajustes, perfil: IC.perfil, supuestos: IC.supuestos, metodo: IC.metodo, historial: IC.historial }).map(([v, ic]) => `<button role="menuitem" data-v="${v}">${ic}<span>${PAGINAS[v]}</span></button>`).join("")}
-      <button role="menuitem" data-v="bloquear">${IC.candado}<span>Bloquear</span></button></div>`;
+    f.innerHTML = `<div class="menu" role="menu">${Object.entries({ ajustes: IC.ajustes, perfil: IC.perfil, supuestos: IC.supuestos, metodo: IC.metodo, historial: IC.historial, tutorial: IC.prime }).map(([v, ic]) => `<button role="menuitem" data-v="${v}">${ic}<span>${T("m_" + v)}</span></button>`).join("")}
+      <button role="menuitem" data-v="bloquear">${IC.candado}<span>${T("m_bloquear")}</span></button></div>`;
     document.body.appendChild(f);
-    f.onclick = (e) => { const b = e.target.closest("button"); if (!b) return cerrarMenu(); if (b.dataset.v === "bloquear") { cerrarMenu(); return bloquear(); } cerrarMenu(); ir({ vista: b.dataset.v }); };
+    f.onclick = (e) => { const b = e.target.closest("button"); if (!b) return cerrarMenu(); if (b.dataset.v === "bloquear") { cerrarMenu(); return bloquear(); } cerrarMenu();
+      if (b.dataset.v === "tutorial") { pila.push({ vista, detalleDe, fichaDe }); $(".nav")?.remove(); return pintarTutorial(true); }
+      ir({ vista: b.dataset.v }); };
   }
   function cerrarMenu() { menuAbierto = false; $("#velo")?.remove(); }
 
@@ -218,7 +403,7 @@
   function pintarMercado() {
     const hora = M ? new Date(M.hora).toLocaleTimeString("es", { hour: "numeric", minute: "2-digit" }) + " · " + new Date(M.hora).toLocaleDateString("es", { day: "numeric", month: "short" }) : null;
     const saludo = privado.nombre ? `Hola, ${esc(privado.nombre)}` : "Bolsa de EE. UU.";
-    $("#app").innerHTML = cabeza("Mercado", horaVivo ? `${saludo} · <span class="punto"></span>en vivo ${horaVivo.toLocaleTimeString("es", { hour: "numeric", minute: "2-digit" })}` : saludo) + `
+    $("#app").innerHTML = cabeza(T("nav_mercado"), horaVivo ? `${saludo} · <span class="punto"></span>en vivo ${horaVivo.toLocaleTimeString("es", { hour: "numeric", minute: "2-digit" })}` : saludo) + `
       <div class="indices">${INDICES.map(([t, n]) => { const q = precioDe(t); return `<div class="indice"><span class="tenue">${esc(n)}</span><b class="${q ? (q.dp >= 0 ? "sube" : "baja") : ""}">${q ? pctDia(q.dp) : "—"}</b><small class="tenue num">${q ? (t.includes(":") ? "" : t + " ") + dinero(q.c) : "cargando…"}</small></div>`; }).join("")}</div>
       <div class="contenedor">
       <div class="titulo-sec"><h2>Mapa del S&P 500</h2><span class="tenue">${hora ? "Foto " + hora : ""}</span></div>
@@ -237,7 +422,7 @@
     const mov = M ? M.acciones.filter((a) => a.c && a.dp != null && !DUPLICADAS.has(a.t)) : [];
     const orden = mov.slice().sort((a, b) => (ladoMov === "sube" ? b.dp - a.dp : a.dp - b.dp)).slice(0, 10);
     const hora = M ? new Date(M.hora).toLocaleString("es", { weekday: "short", hour: "numeric", minute: "2-digit" }) : "";
-    $("#app").innerHTML = cabeza("Noticias", N?.fecha ? `Edición del ${fechaLarga(N.fecha)}` : "Lo más importante del día") + `<div class="contenedor">
+    $("#app").innerHTML = cabeza(T("nav_noticias"), N?.fecha ? `Edición del ${fechaLarga(N.fecha)}` : "Lo más importante del día") + `<div class="contenedor">
       <div class="titulo-sec"><h2>Top 5 del día</h2><span class="tenue">${N?.hora ? esc(N.hora) : ""}</span></div>
       ${lista.length ? lista.map((x, i) => `<article class="nota-card"><div class="num-nota">${i + 1}</div><div>
           <h3 class="tit-nota">${esc(x.titulo)}</h3><p class="res-nota">${esc(x.resumen)}</p>
@@ -395,7 +580,7 @@
     const filas = D.acciones.map((b) => { const s = accion(b.t), r = calc(s); return { s, r, d: r.fv != null ? r.fv / s.price - 1 : null }; });
     const bajo = filas.filter((f) => f.d != null && f.d > 0).length;
     const prom = filas.filter((f) => f.d != null).reduce((a, f) => a + f.d, 0) / filas.length;
-    $("#app").innerHTML = cabeza("Mi portafolio", horaVivo ? `<span class="punto"></span>Precios en vivo · ${horaVivo.toLocaleTimeString("es", { hour: "numeric", minute: "2-digit" })} · Valores al ${fechaLarga(D.actualizado)}` : `${M ? "Precios de las " + new Date(M.hora).toLocaleTimeString("es", { hour: "numeric", minute: "2-digit" }) + " · " : ""}Valores al ${fechaLarga(D.actualizado)}`) + `<div class="contenedor">
+    $("#app").innerHTML = cabeza(T("nav_portafolio"), horaVivo ? `<span class="punto"></span>Precios en vivo · ${horaVivo.toLocaleTimeString("es", { hour: "numeric", minute: "2-digit" })} · Valores al ${fechaLarga(D.actualizado)}` : `${M ? "Precios de las " + new Date(M.hora).toLocaleTimeString("es", { hour: "numeric", minute: "2-digit" }) + " · " : ""}Valores al ${fechaLarga(D.actualizado)}`) + `<div class="contenedor">
       <div class="resumen"><div><b>${filas.length}</b><span>Acciones</span></div><div><b>${bajo}</b><span>Bajo su valor justo</span></div><div><b class="${prom >= 0 ? "sube" : "baja"}">${pct(prom)}</b><span>Potencial promedio</span></div></div>
       <div class="lista"><div class="enc"><span>Acción</span><span>Precio</span><span>Valor justo</span><span>Intrínseco</span></div>
       ${filas.map(({ s, r, d }) => `<button class="accion" data-t="${esc(s.t)}"><div><div class="tk">${esc(s.t)}</div><div class="nm">${esc(s.n)}</div></div>
@@ -474,32 +659,29 @@
         <label for="fk">Llave de Finnhub (API key)</label><input id="fk" type="password" autocomplete="off" value="${esc(privado.finnhub || "")}">
         <div class="error" id="errk">${esc(privado.vivoError || "")}</div><button class="btn" id="guardarK">Guardar y conectar</button>
         ${privado.finnhub ? '<button class="btn secundario" id="quitarK">Desconectar precios en vivo</button>' : ""}</div>
-      <h2>Seguridad</h2><div class="tarjeta"><p class="tenue" style="margin:0 0 8px">Tus ajustes se guardan cifrados (AES-256) en este teléfono. La app se bloquea sola después de 2 minutos en segundo plano.</p>
-        <label for="ca">Código actual</label><input id="ca" type="password" autocomplete="current-password">
-        <label for="cn" style="margin-top:10px">Nuevo código (mínimo 6)</label><input id="cn" type="password" autocomplete="new-password">
-        <label for="cr" style="margin-top:10px">Repite el nuevo código</label><input id="cr" type="password" autocomplete="new-password">
-        <div class="error" id="err"></div><button class="btn" id="cambiarCod">Cambiar código</button></div>
+      <h2>Seguridad</h2><div class="tarjeta"><p class="tenue" style="margin:0 0 8px">Tus datos se guardan cifrados (AES-256) en este teléfono. La app se bloquea sola después de 2 minutos en segundo plano.</p>
+        <button class="btn" id="cambiarPin">Cambiar mi código de 4 dígitos</button>
+        ${bov?.meta?.bio ? '<button class="btn secundario" id="bioOff">Desactivar cara o huella</button>' : '<button class="btn secundario" id="bioOn">Activar cara o huella</button>'}<div class="error" id="err"></div></div>
       <button class="btn peligro" id="bloq">Bloquear ahora</button></div>`;
     $("#guardarK").onclick = async () => { privado.finnhub = $("#fk").value.trim() || null; privado.vivoError = null; await guardarPrivado(); vivos = {}; horaVivo = null; toast(privado.finnhub ? "Conectando…" : "Guardado"); iniciarVivos(); setTimeout(() => vista === "ajustes" && pintar(), 2500); };
     $("#quitarK") && ($("#quitarK").onclick = async () => { privado.finnhub = null; clearInterval(relojVivo); vivos = {}; horaVivo = null; await guardarPrivado(); pintar(); });
-    $("#cambiarCod").onclick = async () => {
-      const ca = $("#ca").value, cn = $("#cn").value, cr = $("#cr").value;
-      if (cn.length < 6) return ($("#err").textContent = "Mínimo 6 caracteres.");
-      if (cn !== cr) return ($("#err").textContent = "Los códigos nuevos no coinciden.");
-      try { const b = await almacen.obtener("boveda"); await descifrar(await derivarLlave(ca, desdeB64(b.sal)), b.iv, b.ct); } catch { return ($("#err").textContent = "El código actual no es correcto."); }
-      $("#cambiarCod").disabled = true; sal = crypto.getRandomValues(new Uint8Array(16)); llave = await derivarLlave(cn, sal); await guardarPrivado(); pintar(); toast("Código cambiado");
-    };
+    $("#cambiarPin").onclick = () => { $(".nav")?.remove(); nuevoPin(async (pin) => { await cambiarPin(pin); pintarNav(); pintar(); toast("Código cambiado"); }); };
+    $("#bioOn") && ($("#bioOn").onclick = async () => { try { await activarBio(); toast(T("bioListo")); pintar(); } catch (e) { if (e?.name !== "NotAllowedError") $("#err").textContent = T("bioNoSoporta"); } });
+    $("#bioOff") && ($("#bioOff").onclick = async () => { await quitarBio(); pintar(); });
     $("#bloq").onclick = bloquear;
   }
 
   // ── Perfil
   function pintarPerfil() {
     $("#app").innerHTML = cabeza("Perfil", "Tus datos en este teléfono") + `<div class="contenedor">
+      <div class="tarjeta"><div class="datos"><div><span class="etiqueta">Cuenta</span><b>${esc(privado.correo || "—")}</b></div></div>
+        <label for="pPais" style="margin-top:10px">País, idioma y moneda</label><select id="pPais">${PAISES.map((p) => `<option value="${p.c}" ${p.c === PAIS().c ? "selected" : ""}>${esc(p.es)} · ${p.moneda}</option>`).join("")}</select></div>
       <div class="tarjeta"><label for="nom">Tu nombre</label><input id="nom" type="text" autocomplete="given-name" value="${esc(privado.nombre || "")}" placeholder="Para saludarte en la pantalla principal">
       <button class="btn" id="gNom">Guardar</button></div>
       <div class="tarjeta"><div class="datos"><div><span class="etiqueta">Acciones en tu portafolio</span><b>${D.acciones.length}</b></div><div><span class="etiqueta">Plan</span><b>${esPrime() ? "Prime" : `Gratis · ${quedan()} de ${LIMITE_GRATIS} este mes`}</b></div><div><span class="etiqueta">Precios en vivo</span><b>${privado.finnhub ? "Conectados" : "Sin conectar"}</b></div>
       <div><span class="etiqueta">Última actualización de valores</span><b>${fechaLarga(D.actualizado)}</b></div><div><span class="etiqueta">Próxima actualización</span><b>Día 20 de cada mes</b></div></div></div>
       <p class="tenue">Todo lo de tu perfil se guarda cifrado solo en este teléfono.</p></div>`;
+    $("#pPais").onchange = async () => { privado.pais = $("#pPais").value; await guardarPrivado(); pintarNav(); pintar(); toast("Listo"); };
     $("#gNom").onclick = async () => { privado.nombre = $("#nom").value.trim().slice(0, 40) || null; await guardarPrivado(); toast("Guardado"); };
   }
 
@@ -521,7 +703,7 @@
   const cargarMercado = () => fetch("mercado.json?t=" + Date.now(), { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((m) => { if (m?.acciones) M = m; }).catch(() => {});
   let tamAnt = innerWidth; addEventListener("resize", () => { if (innerWidth !== tamAnt) { tamAnt = innerWidth; dibujarMapa(); } });
   setInterval(() => !document.hidden && llave && Promise.all([cargarMercado(), cargarNoticias(), cargarPrime()]).then(() => { if (fichaDe || detalleDe || menuAbierto) return; if (vista === "mercado") dibujarMapa(); else if (vista === "noticias") { const y = scrollY; pintarNoticias(); enlazarCabeza(); scrollTo(0, y); } }), 5 * 60000);
-  Promise.all([fetch("data.json?t=" + Date.now(), { cache: "no-store" }).then((r) => r.json()), cargarMercado(), cargarNoticias(), cargarPrime()]).then(([d]) => { D = d; pintarBloqueo(); })
+  Promise.all([fetch("data.json?t=" + Date.now(), { cache: "no-store" }).then((r) => r.json()), cargarMercado(), cargarNoticias(), cargarPrime(), cargarFX()]).then(([d]) => { D = d; pintarBloqueo(); })
     .catch(() => { $("#app").innerHTML = '<div class="bloqueo"><h1 class="marca">HARLYNK <span>PRIME</span></h1><p class="tenue">No se pudieron cargar los datos. Revisa tu conexión y vuelve a abrir la app.</p></div>'; });
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 })();

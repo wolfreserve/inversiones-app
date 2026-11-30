@@ -5,6 +5,7 @@ Foto del mercado para la app Inversiones (corre en GitHub Actions).
   python scripts/mercado.py precios   -> mercado.json  (precio y cambio del día de las ~500 del S&P 500)
   python scripts/mercado.py semanal   -> sp500.json (lista, sector, acciones en circulación) y simbolos.json (buscador)
   python scripts/mercado.py fundamentales -> fundamentales.json (cifras para el valor justo de todo el S&P 500)
+  python scripts/mercado.py fx            -> fx.json (tasas de cambio para mostrar precios en la moneda de cada país)
 
 Necesita la variable de entorno FINNHUB_KEY (secreto del repositorio).
 El plan gratis de Finnhub permite 60 consultas por minuto: se espera ~1.05 s entre consultas.
@@ -114,6 +115,21 @@ def precios():
     print(f"mercado.json: {ok}/{len(base)} precios")
 
 
+MONEDAS = ["COP", "MXN", "EUR", "ARS", "CLP", "PEN", "CRC", "DOP", "GTQ", "UYU", "BOB", "PYG", "HNL", "NIO", "CAD", "GBP", "BRL"]
+
+
+def fx():
+    """Tasas de cambio frente al dólar (fuente gratuita: open.er-api.com, datos de ExchangeRate-API)."""
+    with urllib.request.urlopen("https://open.er-api.com/v6/latest/USD", timeout=30) as r:
+        d = json.load(r)
+    if d.get("result") != "success":
+        sys.exit("Sin tasas de cambio; se conserva el archivo anterior.")
+    tasas = {m: d["rates"][m] for m in MONEDAS if m in d.get("rates", {})}
+    guardar("fx.json", {"actualizado": datetime.now(timezone.utc).isoformat(timespec="minutes"), "base": "USD", "tasas": tasas,
+                        "fuente": "ExchangeRate-API (open.er-api.com)"})
+    print(f"fx.json: {len(tasas)} monedas")
+
+
 def fundamentales():
     if not os.path.exists("sp500.json"): semanal()
     base = json.load(open("sp500.json"))["acciones"]
@@ -140,4 +156,4 @@ def fundamentales():
 
 if __name__ == "__main__":
     if not KEY: sys.exit("Falta el secreto FINNHUB_KEY.")
-    {"precios": precios, "semanal": semanal, "fundamentales": fundamentales}[sys.argv[1] if len(sys.argv) > 1 else "precios"]()
+    {"precios": precios, "semanal": semanal, "fundamentales": fundamentales, "fx": fx}[sys.argv[1] if len(sys.argv) > 1 else "precios"]()

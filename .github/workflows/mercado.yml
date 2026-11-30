@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       modo:
-        description: "precios, semanal o fundamentales"
+        description: "precios, semanal, fundamentales o fx"
         default: "precios"
   push:
     paths: ["scripts/mercado.py", ".github/workflows/mercado.yml"]
@@ -38,12 +38,12 @@ jobs:
           FINNHUB_KEY: ${{ secrets.FINNHUB_KEY }}
         run: |
           python3 scripts/mercado.py ${{ steps.modo.outputs.m }}
-          if [ "${{ steps.modo.outputs.m }}" != "precios" ]; then python3 scripts/mercado.py precios; fi
+          if [ "${{ steps.modo.outputs.m }}" = "semanal" ] || [ "${{ steps.modo.outputs.m }}" = "fundamentales" ]; then python3 scripts/mercado.py fx || true; python3 scripts/mercado.py precios; fi
       - name: Guardar
         run: |
           git config user.name "Foto del mercado"
           git config user.email "actions@users.noreply.github.com"
-          for f in mercado.json sp500.json simbolos.json fundamentales.json; do [ -f "$f" ] && git add "$f" || true; done
+          for f in mercado.json sp500.json simbolos.json fundamentales.json fx.json; do [ -f "$f" ] && git add "$f" || true; done
           git diff --cached --quiet && exit 0
           git commit -m "Foto del mercado $(date -u +%Y-%m-%dT%H:%MZ)"
           for i in 1 2 3; do git pull --rebase -q origin main && git push -q origin main && break; sleep 5; done
