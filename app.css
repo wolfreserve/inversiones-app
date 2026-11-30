@@ -260,3 +260,27 @@ p { margin: 8px 4px; }
 .pasos-t span.act { width: 24px; background: #8a7cf0; }
 .saltar { position: absolute; top: 12px; right: 0; background: none; border: 0; color: var(--tenue); font: inherit; padding: 10px; cursor: pointer; }
 .onb input[type="email"], .onb input[type="password"], .onb input[type="text"] { letter-spacing: normal; font-size: 16px; text-align: left; padding: 14px; width: 100%; box-sizing: border-box; }
+/* Versión web (computador): barra lateral y contenido más ancho */
+.nav-marca { display: none; }
+@media (min-width: 960px) {
+  body { padding: 0 0 40px 240px; }
+  .nav { top: 0; right: auto; width: 240px; grid-template-columns: 1fr; align-content: start; gap: 4px; border-top: 0; border-right: 1px solid var(--borde); padding: 22px 14px; }
+  .nav-marca { display: flex; align-items: center; gap: 10px; padding: 4px 8px 22px; }
+  .nav-marca img { width: 36px; height: 36px; border-radius: 9px; }
+  .nav-marca b { font-family: "Montserrat", "Avenir Next", "Helvetica Neue", system-ui, sans-serif; font-weight: 800; letter-spacing: 2px; font-size: 15px; color: #fff; white-space: nowrap; }
+  .nav-marca i { font-weight: 500; color: #8a7cf0; }
+  .nav button { grid-template-columns: 24px 1fr; justify-items: start; align-items: center; gap: 12px; font-size: 15px; padding: 10px 12px; min-height: 46px; border-radius: 12px; text-align: left; }
+  .nav button:hover { background: var(--tarjeta); color: var(--texto); }
+  .nav button.activo { background: var(--tarjeta); }
+  .cabeza, .volver { max-width: 1100px; margin-inline: auto; box-sizing: border-box; }
+  .volver { display: block; width: 100%; text-align: left; }
+  .cabeza { padding: 34px 28px 10px; }
+  .cabeza h1 { font-size: 40px; }
+  .contenedor { max-width: 1100px; padding: 0 28px; }
+  .indices { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); overflow: visible; max-width: 1100px; margin: 0 auto; padding: 14px 28px 4px; box-sizing: border-box; }
+  .indice { min-width: 0; }
+  .mapa { height: min(62vh, 680px); }
+  .menu { top: 80px; right: max(16px, calc((100vw - 240px - 1100px) / 2 + 28px)); }
+  .bloqueo { padding-top: 10vh; }
+  body.tuto .nav, body:not(:has(.nav)) { padding-left: 0; }
+}
