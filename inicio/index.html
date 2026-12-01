@@ -281,11 +281,11 @@
       <p class="lead">Harlynk Prime estima el valor de cada empresa del S&amp;P 500 con <strong>hasta 13 modelos profesionales</strong>: flujos de caja descontados, Graham, poder de ganancias, dividendos y múltiplos históricos. En segundos sabes si cotiza por debajo, cerca o por encima de su valor.</p>
 
       <form class="searchbox" id="searchForm" role="search">
-        <input id="tickerInput" type="text" list="tickers" placeholder="Ticker: NVDA, KO, JPM…" autocomplete="off" maxlength="6" aria-label="Ticker a valorar" />
+        <input id="tickerInput" type="text" list="tickers" placeholder="Prueba gratis: NVDA, MSFT, KO o JPM" autocomplete="off" maxlength="6" aria-label="Ticker a valorar" />
         <datalist id="tickers"></datalist>
         <button class="btn btn-purple" type="submit">Valorar →</button>
       </form>
-      <p class="search-hint">Prueba con: <button type="button" data-tk="NVDA">NVDA</button><button type="button" data-tk="MSFT">MSFT</button><button type="button" data-tk="KO">KO</button><button type="button" data-tk="JPM">JPM</button></p>
+      <p class="search-hint">Prueba sin cuenta: <button type="button" data-tk="NVDA">NVDA</button><button type="button" data-tk="MSFT">MSFT</button><button type="button" data-tk="KO">KO</button><button type="button" data-tk="JPM">JPM</button></p>
       <p class="search-err" id="searchErr" role="status"></p>
 
       <div class="hero-stats">
@@ -489,7 +489,9 @@
   var json = function(n){ return fetch(DATOS + n + "?t=" + Date.now(), { cache: "no-store" }).then(function(r){ if (!r.ok) throw new Error(n); return r.json(); }); };
   var cargarMotor = new Promise(function(ok, mal){ var s = document.createElement("script"); s.src = DATOS + "engine.js"; s.onload = ok; s.onerror = mal; document.head.appendChild(s); });
 
-  var M = null, F = null, NOMBRES = {};
+  var M = null, F = null;
+  // Muestra pública: solo estas acciones se valoran sin cuenta. El resto, dentro de la app (3 al mes gratis, ilimitado con Prime).
+  var MUESTRA = ["NVDA", "MSFT", "KO", "JPM"];
   var medianaSerie = function(serie){ var v = (serie || []).slice(0, 5).map(function(x){ return x.v; }).filter(function(x){ return x > 0 && isFinite(x); }).sort(function(a, b){ return a - b; }); if (v.length < 3) return null; var k = v.length >> 1; return v.length % 2 ? v[k] : (v[k - 1] + v[k]) / 2; };
   // Mismo cálculo que la app: cifras de Finnhub → datos del motor.
   function datos(t){
@@ -514,7 +516,13 @@
   function valorar(t){
     t = String(t || "").trim().toUpperCase(); $("searchErr").textContent = "";
     if (!M || !F) return;
-    if (!M.acciones.some(function(a){ return a.t === t; })) { $("searchErr").textContent = t ? t + " no está en el S&P 500. Dentro de la app puedes buscar cualquier acción de EE. UU." : ""; return; }
+    if (!t) return;
+    var enSP = M.acciones.some(function(a){ return a.t === t; });
+    if (MUESTRA.indexOf(t) < 0) {
+      $("pvBody").innerHTML = '<div class="skeleton" style="padding:30px 6px"><h3 style="font-size:26px;color:#17112b;margin-bottom:10px">' + esc(t) + '</h3><p style="font-size:16px;line-height:1.6;color:#4c4666;margin-bottom:22px">' + (enSP ? "Crea tu cuenta gratis para ver el valor justo e intrínseco de " + esc(t) + ". El plan gratis incluye 3 valoraciones al mes; con Prime son ilimitadas." : esc(t) + " no está en el S&amp;P 500. Dentro de la app puedes ver el precio y los datos de unas 11.000 acciones de EE. UU.") + '</p><a class="btn btn-purple" href="' + APP + '">Crear cuenta gratis</a><p style="margin-top:16px;font-size:13.5px;color:#6b6488">Sin cuenta puedes probar con NVDA, MSFT, KO o JPM.</p></div>';
+      $("pvFoot").textContent = "Valoración disponible dentro de la app";
+      return;
+    }
     var x = datos(t);
     if (!x) { $("searchErr").textContent = "No hay datos suficientes para valorar " + t + " (por ejemplo, ganancias negativas)."; return; }
     var s = x.s, r = x.r, d = r.fv / s.price - 1, di = r.vi ? r.vi / s.price - 1 : null, k = tono(d);
@@ -574,7 +582,7 @@
 
   Promise.all([json("mercado.json"), json("fundamentales.json"), cargarMotor]).then(function(v){
     M = v[0]; F = v[1];
-    $("tickers").innerHTML = M.acciones.map(function(a){ return '<option value="' + esc(a.t) + '">' + esc(a.n) + '</option>'; }).join("");
+    $("tickers").innerHTML = M.acciones.filter(function(a){ return MUESTRA.indexOf(a.t) >= 0; }).map(function(a){ return '<option value="' + esc(a.t) + '">' + esc(a.n) + '</option>'; }).join("");
     $("pvHora").textContent = hora(M.hora);
     pintarCinta(); pintarMercado(); pintarModelos(); valorar("NVDA");
     setTimeout(pintarPulso, 50);
