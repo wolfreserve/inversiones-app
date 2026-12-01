@@ -400,18 +400,36 @@
     caja.innerHTML = html;
     caja.onclick = (e) => { const b = e.target.closest(".celda"); if (b) ir({ fichaDe: b.dataset.t }); };
   }
+  // Instalar la app: se ofrece solo con la sesión iniciada, dentro de la app.
+  let promptInstalar = null;
+  addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); promptInstalar = e; });
+  const esInstalada = () => navigator.standalone || matchMedia("(display-mode: standalone)").matches;
+  function tarjetaInstalar() {
+    if (esInstalada() || privado.ocultarInstalar) return "";
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent), movil = ios || /Android/.test(navigator.userAgent);
+    const como = promptInstalar ? "Tócala y queda en tu pantalla de inicio, con su ícono, como cualquier app."
+      : ios ? "En Safari, toca Compartir (el cuadro con la flecha) y luego “Agregar a pantalla de inicio”."
+      : movil ? "En Chrome, abre el menú (⋮) y elige “Instalar app” o “Agregar a pantalla de inicio”."
+      : "En Chrome o Edge, usa el ícono de instalar al final de la barra de direcciones.";
+    return `<div class="tarjeta instalar"><img src="iconos/logo.svg" alt=""><div><b>Instala Harlynk Prime ${movil ? "en tu teléfono" : "en tu computador"}</b><p class="tenue">${como}</p>
+      <div class="botones-i">${promptInstalar ? '<button class="btn prime" id="instalar">Instalar</button>' : ""}<button class="btn secundario" id="noInstalar">Ahora no</button></div></div></div>`;
+  }
+  function enlazarInstalar() {
+    $("#instalar") && ($("#instalar").onclick = async () => { const p = promptInstalar; promptInstalar = null; p.prompt(); await p.userChoice.catch(() => {}); pintar(); });
+    $("#noInstalar") && ($("#noInstalar").onclick = async () => { privado.ocultarInstalar = true; await guardarPrivado(); $(".instalar")?.remove(); });
+  }
   function pintarMercado() {
     const hora = M ? new Date(M.hora).toLocaleTimeString("es", { hour: "numeric", minute: "2-digit" }) + " · " + new Date(M.hora).toLocaleDateString("es", { day: "numeric", month: "short" }) : null;
     const saludo = privado.nombre ? `Hola, ${esc(privado.nombre)}` : "Bolsa de EE. UU.";
     $("#app").innerHTML = cabeza(T("nav_mercado"), horaVivo ? `${saludo} · <span class="punto"></span>en vivo ${horaVivo.toLocaleTimeString("es", { hour: "numeric", minute: "2-digit" })}` : saludo) + `
       <div class="indices">${INDICES.map(([t, n]) => { const q = precioDe(t); return `<div class="indice"><span class="tenue">${esc(n)}</span><b class="${q ? (q.dp >= 0 ? "sube" : "baja") : ""}">${q ? pctDia(q.dp) : "—"}</b><small class="tenue num">${q ? (t.includes(":") ? "" : t + " ") + dinero(q.c) : "cargando…"}</small></div>`; }).join("")}</div>
-      <div class="contenedor">
+      <div class="contenedor">${tarjetaInstalar()}
       <div class="titulo-sec"><h2>Mapa del S&P 500</h2><span class="tenue">${hora ? "Foto " + hora : ""}</span></div>
       ${M ? '<div id="mapa" class="mapa"></div><div class="escala"><span>−3%</span><i></i><span>+3%</span></div>' : '<div class="tarjeta tenue">El mapa aparece en cuanto se active la foto automática del mercado en GitHub.</div>'}
       <div class="titulo-sec"><h2>Las 10 más grandes</h2><span class="tenue">S&P 500</span></div>
       <div class="lista">${top10().map((a, i) => { const p = precioDe(a.t); return `<button class="fila" data-t="${esc(a.t)}"><span class="rk">${i + 1}</span><div><div class="tk">${esc(a.t)}</div><div class="nm">${esc(a.n)}</div></div><div class="c"><b>${dinero(p?.c)}</b><small class="${(p?.dp ?? 0) >= 0 ? "sube" : "baja"}">${pctDia(p?.dp)}</small></div></button>`; }).join("") || '<div class="fila tenue">Disponible con la foto del mercado.</div>'}</div>
       <p class="leyenda">Los índices se siguen a través de sus fondos (SPY, QQQ, DIA, IWM), que se mueven casi igual que el índice. Toca cualquier acción para ver su ficha.</p></div>`;
-    dibujarMapa();
+    dibujarMapa(); enlazarInstalar();
     $$(".fila[data-t]").forEach((b) => (b.onclick = () => ir({ fichaDe: b.dataset.t })));
   }
 
@@ -675,12 +693,13 @@
   function pintarPerfil() {
     $("#app").innerHTML = cabeza("Perfil", "Tus datos en este teléfono") + `<div class="contenedor">
       <div class="tarjeta"><div class="datos"><div><span class="etiqueta">Cuenta</span><b>${esc(privado.correo || "—")}</b></div></div>
-        <label for="pPais" style="margin-top:10px">País, idioma y moneda</label><select id="pPais">${PAISES.map((p) => `<option value="${p.c}" ${p.c === PAIS().c ? "selected" : ""}>${esc(p.es)} · ${p.moneda}</option>`).join("")}</select></div>
+        ${esInstalada() ? "" : '<button class="btn secundario" id="verInstalar" style="margin-top:10px">Cómo instalar la app</button>'}<label for="pPais" style="margin-top:10px">País, idioma y moneda</label><select id="pPais">${PAISES.map((p) => `<option value="${p.c}" ${p.c === PAIS().c ? "selected" : ""}>${esc(p.es)} · ${p.moneda}</option>`).join("")}</select></div>
       <div class="tarjeta"><label for="nom">Tu nombre</label><input id="nom" type="text" autocomplete="given-name" value="${esc(privado.nombre || "")}" placeholder="Para saludarte en la pantalla principal">
       <button class="btn" id="gNom">Guardar</button></div>
       <div class="tarjeta"><div class="datos"><div><span class="etiqueta">Acciones en tu portafolio</span><b>${D.acciones.length}</b></div><div><span class="etiqueta">Plan</span><b>${esPrime() ? "Prime" : `Gratis · ${quedan()} de ${LIMITE_GRATIS} este mes`}</b></div><div><span class="etiqueta">Precios en vivo</span><b>${privado.finnhub ? "Conectados" : "Sin conectar"}</b></div>
       <div><span class="etiqueta">Última actualización de valores</span><b>${fechaLarga(D.actualizado)}</b></div><div><span class="etiqueta">Próxima actualización</span><b>Día 20 de cada mes</b></div></div></div>
       <p class="tenue">Todo lo de tu perfil se guarda cifrado solo en este teléfono.</p></div>`;
+    $("#verInstalar") && ($("#verInstalar").onclick = async () => { privado.ocultarInstalar = false; await guardarPrivado(); ir({ vista: "mercado" }); });
     $("#pPais").onchange = async () => { privado.pais = $("#pPais").value; await guardarPrivado(); pintarNav(); pintar(); toast("Listo"); };
     $("#gNom").onclick = async () => { privado.nombre = $("#nom").value.trim().slice(0, 40) || null; await guardarPrivado(); toast("Guardado"); };
   }

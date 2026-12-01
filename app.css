@@ -284,3 +284,9 @@ p { margin: 8px 4px; }
   .bloqueo { padding-top: 10vh; }
   body.tuto .nav, body:not(:has(.nav)) { padding-left: 0; }
 }
+/* Tarjeta para instalar la app (solo con sesión iniciada) */
+.instalar { display: flex; gap: 14px; align-items: flex-start; border: 1px solid #7b5cff; margin: 14px 0 4px; }
+.instalar img { width: 46px; height: 46px; border-radius: 12px; flex: none; }
+.instalar p { margin: 4px 0 10px; font-size: 14px; }
+.botones-i { display: flex; gap: 8px; flex-wrap: wrap; }
+.botones-i .btn { width: auto; margin: 0; padding: 10px 18px; min-height: 44px; }
