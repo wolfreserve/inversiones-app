@@ -3,7 +3,7 @@
   "short_name": "Harlynk Prime",
   "description": "Harlynk Prime: valor intrínseco, valor justo, mercados y noticias. Por Harlynk Technologies.",
   "lang": "es",
-  "start_url": "./",
+  "start_url": "./app.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
