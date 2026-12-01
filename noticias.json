@@ -1,46 +1,46 @@
 {
-  "fecha": "2026-11-30",
-  "hora": "7:40 a. m.",
+  "fecha": "2026-12-01",
+  "hora": "7:50 a. m.",
   "noticias": [
     {
-      "titulo": "Futuros al alza tras la mejor semana del S&P 500 desde abril de 2025",
-      "resumen": "Antes de la apertura, los futuros del Nasdaq-100 suben cerca de 1% y los del S&P 500 alrededor de 0.5%, tras una semana en la que el S&P 500 ganó más de 5% y cerró el viernes en 7,297. La tecnología lidera el rebote mientras se moderan los temores sobre la IA, aunque no desaparecen.",
-      "fuente": "Yahoo Finance",
-      "url": "https://finance.yahoo.com/markets/live/stock-market-today-monday-november-30-dow-sp-500-nasdaq-tech-090524515.html",
-      "tickers": ["SPY", "QQQ"]
+      "titulo": "Futuros al alza y Nvidia sube 4% antes de la comparecencia de Huang en el Congreso",
+      "resumen": "Los futuros del S&P 500 suben cerca de 0.7% y los del Nasdaq alrededor de 0.9%, tras un noviembre en que el S&P 500 perdió 3.1%. Nvidia gana 4.3% antes de la apertura mientras Jensen Huang da hoy una entrevista a puerta cerrada en la Cámara sobre el control de exportaciones de chips a China; el jueves enfrenta una audiencia pública en el Senado.",
+      "fuente": "AP",
+      "url": "https://www.cmg-plus.com/2026/12/01/wall-street-poised-to-open-with-gains-after-logging-third-straight-losing-month/",
+      "tickers": ["NVDA", "MU", "AVGO", "INTC"]
     },
     {
-      "titulo": "Semana clave de empleo antes de una posible subida de tasas de la Fed el 9 de diciembre",
-      "resumen": "El viernes 4 de diciembre sale el reporte de nóminas de noviembre; los analistas esperan unos 85,000 empleos nuevos. El mercado descuenta un alza de 0.25 puntos en la reunión de la Fed del 8–9 de diciembre, y un dato fuerte la reforzaría, lo que suele presionar a las acciones de crecimiento.",
-      "fuente": "TipRanks",
-      "url": "https://www.tipranks.com/news/stock-market-today-nov-30-markets-brace-for-huangs-testimony-and-jobs-report",
+      "titulo": "El mercado da por hecha una subida de tasas de la Fed el 9 de diciembre",
+      "resumen": "Según CME FedWatch, la probabilidad de un alza de 0.25 puntos es de 95.9% y la de 0.5 puntos de 4.1%, desde el rango actual de 3.75%–4%. El motor es la inflación: el PCE subyacente llegó a 3.3% en octubre. Tasas más altas suelen presionar las valuaciones de las acciones de crecimiento.",
+      "fuente": "CFO Dive",
+      "url": "https://www.cfodive.com/news/odds-fed-hike-benchmark-rate-dec9-100-futures-traders-inflation/875916/",
       "tickers": []
     },
     {
-      "titulo": "Jensen Huang comparece ante el Congreso tras el salto de 20% de Nvidia",
-      "resumen": "Nvidia subió 20% la semana pasada, su mayor alza semanal desde 2023, tras el regreso de Huang como director general. Esta semana legisladores lo cuestionarán por su presunta relación con una supuesta espía china; el resultado puede mover a Nvidia y al resto del sector de chips de IA.",
-      "fuente": "TipRanks",
-      "url": "https://www.tipranks.com/news/stock-market-today-nov-30-markets-brace-for-huangs-testimony-and-jobs-report",
-      "tickers": ["NVDA"]
+      "titulo": "Alphabet se dispara 7.35% y encabeza el rebote de las tecnológicas de IA",
+      "resumen": "GOOGL cerró el lunes en 295.16 dólares, con un volumen muy por encima de su promedio, en una rotación de regreso hacia las grandes tecnológicas ligadas a la IA. La acción venía de tocar un mínimo de 52 semanas el 25 de noviembre por dudas sobre su gasto en IA. El S&P 500 subió 0.65% y el Nasdaq 1.45%; Meta ganó 0.72%.",
+      "fuente": "The Motley Fool",
+      "url": "https://www.fool.com/coverage/stock-market-today/2026/11/30/stock-market-today-nov-30-alphabet-jumps-7-35-as-investors-rotate-back-into-ai-linked-mega-caps/",
+      "tickers": ["GOOGL", "GOOG", "META"]
     },
     {
-      "titulo": "El petróleo sube: la OPEP+ no logra acuerdo y hay ataques a buques en Ormuz",
-      "resumen": "El Brent avanza cerca de 1.3% hasta unos 96.7 dólares y el WTI unos 1.5% hasta 84.3 dólares, luego de que la OPEP+ no alcanzó un acuerdo el fin de semana y se reportaron ataques a petroleros e instalaciones saudíes. Aun así, el crudo va hacia su primera caída mensual en cinco meses; un repunte presiona la inflación y las tasas.",
-      "fuente": "TipRanks",
-      "url": "https://www.tipranks.com/news/stock-market-today-nov-30-markets-brace-for-huangs-testimony-and-jobs-report",
+      "titulo": "El petróleo sube: el Brent supera los 92 dólares por ataques en Ormuz",
+      "resumen": "El Brent avanza 1.60 dólares hasta 92.04 y el WTI 1.28 hasta 83.66, por ataques a buques en el estrecho de Ormuz y a instalaciones energéticas saudíes. Un crudo más caro alimenta la inflación justo cuando la Fed se prepara para subir tasas.",
+      "fuente": "AP",
+      "url": "https://www.cmg-plus.com/2026/12/01/wall-street-poised-to-open-with-gains-after-logging-third-straight-losing-month/",
       "tickers": ["XLE"]
     },
     {
-      "titulo": "Meta: JPMorgan y Morgan Stanley recortan precio objetivo; UBS inicia con compra",
-      "resumen": "JPMorgan bajó su precio objetivo de Meta a 775 dólares desde 940 y Morgan Stanley a 720 desde 820, ambos por el mayor gasto previsto en 2027; los dos mantienen su recomendación positiva. UBS inició cobertura con objetivo de 815 dólares. El mercado sigue vigilando cómo el gasto en IA aprieta los márgenes de Meta.",
-      "fuente": "Wisevoter",
-      "url": "https://wisevoter.com/world/us/2026/11/30/meta-stock-rises-analysts-cut-price-targets",
-      "tickers": ["META"]
+      "titulo": "Robinhood sube cerca de 8% por planes de operar acciones en fin de semana",
+      "resumen": "La acción salta casi 8% antes de la apertura tras un reporte del Wall Street Journal de que la plataforma ofrecería operaciones de acciones y ETF en fin de semana a inicios del próximo año. Además, el gobierno de EE. UU. emitió una nueva advertencia a las empresas que operan en China.",
+      "fuente": "AP",
+      "url": "https://www.cmg-plus.com/2026/12/01/wall-street-poised-to-open-with-gains-after-logging-third-straight-losing-month/",
+      "tickers": ["HOOD"]
     }
   ],
   "agenda": [
-    "Hoy: PMI de Chicago y encuesta manufacturera de la Fed de Dallas (noviembre)",
-    "Hoy: resultados de Rubrik (RBRK); arranca AWS re:Invent (30 nov–4 dic)",
-    "Hoy: inicia la conferencia GTC de Nvidia en Washington (30 nov–3 dic)"
+    "Hoy: ISM manufacturero de noviembre y vacantes laborales JOLTS de octubre",
+    "Hoy: entrevista de Jensen Huang (Nvidia) ante la Cámara de Representantes",
+    "Tras el cierre (4:00 p. m. ET en adelante): resultados de Marvell (MRVL), Okta (OKTA) y MongoDB (MDB)"
   ]
 }
