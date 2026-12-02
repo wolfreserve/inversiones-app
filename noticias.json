@@ -1,46 +1,46 @@
 {
-  "fecha": "2026-12-01",
-  "hora": "7:50 a. m.",
+  "fecha": "2026-12-02",
+  "hora": "7:45 a. m.",
   "noticias": [
     {
-      "titulo": "Futuros al alza y Nvidia sube 4% antes de la comparecencia de Huang en el Congreso",
-      "resumen": "Los futuros del S&P 500 suben cerca de 0.7% y los del Nasdaq alrededor de 0.9%, tras un noviembre en que el S&P 500 perdió 3.1%. Nvidia gana 4.3% antes de la apertura mientras Jensen Huang da hoy una entrevista a puerta cerrada en la Cámara sobre el control de exportaciones de chips a China; el jueves enfrenta una audiencia pública en el Senado.",
-      "fuente": "AP",
-      "url": "https://www.cmg-plus.com/2026/12/01/wall-street-poised-to-open-with-gains-after-logging-third-straight-losing-month/",
-      "tickers": ["NVDA", "MU", "AVGO", "INTC"]
+      "titulo": "El petróleo se dispara tras reportes de buques que chocaron con minas en Ormuz",
+      "resumen": "Irán afirmó que varios petroleros chocaron con minas al salir del estrecho de Ormuz; el Brent subió cerca de 4.7% el martes, a unos $94.7, y este miércoles ronda los $96. Un crudo más caro presiona la inflación y las tasas, y favorece a las petroleras frente al resto del mercado.",
+      "fuente": "StockAnalysis (con datos de Reuters)",
+      "url": "https://stockanalysis.com/news/oil-jumps-hormuz-tankers-hit-mines/",
+      "tickers": ["XOM", "OXY", "CVX"]
     },
     {
-      "titulo": "El mercado da por hecha una subida de tasas de la Fed el 9 de diciembre",
-      "resumen": "Según CME FedWatch, la probabilidad de un alza de 0.25 puntos es de 95.9% y la de 0.5 puntos de 4.1%, desde el rango actual de 3.75%–4%. El motor es la inflación: el PCE subyacente llegó a 3.3% en octubre. Tasas más altas suelen presionar las valuaciones de las acciones de crecimiento.",
-      "fuente": "CFO Dive",
-      "url": "https://www.cfodive.com/news/odds-fed-hike-benchmark-rate-dec9-100-futures-traders-inflation/875916/",
+      "titulo": "ADP: el sector privado sumó 76,000 empleos en noviembre, apenas bajo lo esperado",
+      "resumen": "Los economistas esperaban unos 80,000 empleos y octubre se revisó a la baja, de 86,000 a 67,000. Es un mercado laboral que se enfría poco a poco, antes del informe oficial de empleo del viernes y de la reunión de la Fed del 8 y 9 de diciembre.",
+      "fuente": "Reuters",
+      "url": "https://www.1049thewolf.com/2026/12/02/us-private-payrolls-increase-moderately-in-november-adp-says/",
       "tickers": []
     },
     {
-      "titulo": "Alphabet se dispara 7.35% y encabeza el rebote de las tecnológicas de IA",
-      "resumen": "GOOGL cerró el lunes en 295.16 dólares, con un volumen muy por encima de su promedio, en una rotación de regreso hacia las grandes tecnológicas ligadas a la IA. La acción venía de tocar un mínimo de 52 semanas el 25 de noviembre por dudas sobre su gasto en IA. El S&P 500 subió 0.65% y el Nasdaq 1.45%; Meta ganó 0.72%.",
-      "fuente": "The Motley Fool",
-      "url": "https://www.fool.com/coverage/stock-market-today/2026/11/30/stock-market-today-nov-30-alphabet-jumps-7-35-as-investors-rotate-back-into-ai-linked-mega-caps/",
-      "tickers": ["GOOGL", "GOOG", "META"]
+      "titulo": "Marvell cae fuera de horario pese a pronosticar ventas por encima de lo estimado",
+      "resumen": "Marvell prevé ingresos de unos $3,900 millones para su cuarto trimestre, frente a $3,750 millones estimados, pero sus acciones bajaron alrededor de 1.5% tras subir 6% el martes; preocupa su compra de Lumentum. Su tropiezo pesa en los futuros del Nasdaq 100, que caen cerca de 1% antes de la apertura.",
+      "fuente": "Reuters",
+      "url": "https://lufkindailynews.com/news_reuters/business/marvell-forecasts-quarterly-revenue-largely-above-estimates/article_9de111f5-1380-50ff-8cd5-40e849ca3392.html",
+      "tickers": ["MRVL", "LITE", "QQQ"]
     },
     {
-      "titulo": "El petróleo sube: el Brent supera los 92 dólares por ataques en Ormuz",
-      "resumen": "El Brent avanza 1.60 dólares hasta 92.04 y el WTI 1.28 hasta 83.66, por ataques a buques en el estrecho de Ormuz y a instalaciones energéticas saudíes. Un crudo más caro alimenta la inflación justo cuando la Fed se prepara para subir tasas.",
-      "fuente": "AP",
-      "url": "https://www.cmg-plus.com/2026/12/01/wall-street-poised-to-open-with-gains-after-logging-third-straight-losing-month/",
-      "tickers": ["XLE"]
+      "titulo": "Muere Warren Buffett a los 96 años, anuncia Berkshire Hathaway",
+      "resumen": "Berkshire informó el martes por la noche que Buffett murió en paz; Greg Abel dirige la empresa desde que él dejó el cargo de CEO a fines de 2025. La compañía cerró el martes con un valor de unos $1.2 billones; Buffett ya era presidente emérito.",
+      "fuente": "Investing.com",
+      "url": "https://www.investing.com/news/company-news/legendary-investor-and-former-berkshire-hathaway-ceo-warren-buffett-dies-at-96-5059991",
+      "tickers": ["BRK.B"]
     },
     {
-      "titulo": "Robinhood sube cerca de 8% por planes de operar acciones en fin de semana",
-      "resumen": "La acción salta casi 8% antes de la apertura tras un reporte del Wall Street Journal de que la plataforma ofrecería operaciones de acciones y ETF en fin de semana a inicios del próximo año. Además, el gobierno de EE. UU. emitió una nueva advertencia a las empresas que operan en China.",
-      "fuente": "AP",
-      "url": "https://www.cmg-plus.com/2026/12/01/wall-street-poised-to-open-with-gains-after-logging-third-straight-losing-month/",
-      "tickers": ["HOOD"]
+      "titulo": "Scotiabank mejora a Meta a «superar al sector» y sube su precio objetivo a $750",
+      "resumen": "El banco elevó la recomendación de Meta y su objetivo desde $650, al considerar que su negocio de publicidad es el de mayor crecimiento entre las grandes tecnológicas pese al alto gasto en IA. La acción subió 2.3% el martes y cerró en $647.97.",
+      "fuente": "Yahoo Finance",
+      "url": "https://finance.yahoo.com/markets/stocks/articles/scotiabank-just-upgraded-meta-raised-042939366.html",
+      "tickers": ["META"]
     }
   ],
   "agenda": [
-    "Hoy: ISM manufacturero de noviembre y vacantes laborales JOLTS de octubre",
-    "Hoy: entrevista de Jensen Huang (Nvidia) ante la Cámara de Representantes",
-    "Tras el cierre (4:00 p. m. ET en adelante): resultados de Marvell (MRVL), Okta (OKTA) y MongoDB (MDB)"
+    "Antes de la apertura: resultados de Macy's (M)",
+    "Durante el día: inventarios semanales de petróleo (EIA)",
+    "Después del cierre: resultados de Salesforce (CRM) y Snowflake (SNOW)"
   ]
 }
