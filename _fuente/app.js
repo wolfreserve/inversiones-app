@@ -139,7 +139,7 @@
 
   // ── Teclado numérico y pantallas de bienvenida, registro, bloqueo y tutorial
   const teclado = () => `<div class="teclado">${["1","2","3","4","5","6","7","8","9"].map((d) => `<button class="tecla" data-d="${d}">${d}</button>`).join("")}<button class="tecla tenue" data-d="borrar" aria-label="Borrar">⌫</button><button class="tecla" data-d="0">0</button><button class="tecla tenue" data-d="limpiar" aria-label="Limpiar">C</button></div>`;
-  const marca = () => `<img src="iconos/logo.svg?v=3" alt=""><h1 class="marca">HARLYNK <span>PRIME</span></h1><p class="por">by Harlynk Technologies</p>`;
+  const marca = () => `<img src="iconos/prime-logo-exact.png?v=4" alt=""><h1 class="marca">HARLYNK <span>PRIME</span></h1><p class="por">by Harlynk Technologies</p>`;
   // Pantalla de código con puntos: llama alCompletar(código) al llegar a n dígitos.
   function pantallaPin({ titulo, ayuda = "", n = 4, extra = "", alCompletar }) {
     let v = "";
@@ -333,7 +333,7 @@
   }
   function pintarNav() {
     $(".nav")?.remove(); const n = document.createElement("nav"); n.className = "nav";
-    n.innerHTML = '<div class="nav-marca"><img src="iconos/logo.svg?v=3" alt=""><b>HARLYNK <i>PRIME</i></b></div>' + ["mercado", "noticias", "prime", "portafolio"].map((v) => `<button data-v="${v}">${IC[v]}${T("nav_" + v)}</button>`).join("");
+    n.innerHTML = '<div class="nav-marca"><img src="iconos/prime-logo-exact.png?v=4" alt=""><b>HARLYNK <i>PRIME</i></b></div>' + ["mercado", "noticias", "prime", "portafolio"].map((v) => `<button data-v="${v}">${IC[v]}${T("nav_" + v)}</button>`).join("");
     document.body.appendChild(n); $$("button", n).forEach((b) => (b.onclick = () => { vista = b.dataset.v; detalleDe = null; fichaDe = null; pila = []; pintar(); }));
   }
   const cabeza = (t, sub) => `${pila.length ? '<button class="volver" id="volver">‹ Volver</button>' : ""}<div class="cabeza"><div><h1>${t}</h1>${sub ? `<div class="sub">${sub}</div>` : ""}</div>
@@ -413,7 +413,7 @@
       : ios ? "En Safari, toca Compartir (el cuadro con la flecha) y luego “Agregar a pantalla de inicio”."
       : movil ? "En Chrome, abre el menú (⋮) y elige “Instalar app” o “Agregar a pantalla de inicio”."
       : "En Chrome o Edge, usa el ícono de instalar al final de la barra de direcciones.";
-    return `<div class="tarjeta instalar"><img src="iconos/logo.svg?v=3" alt=""><div><b>Instala Harlynk Prime ${movil ? "en tu teléfono" : "en tu computador"}</b><p class="tenue">${como}</p>
+    return `<div class="tarjeta instalar"><img src="iconos/prime-logo-exact.png?v=4" alt=""><div><b>Instala Harlynk Prime ${movil ? "en tu teléfono" : "en tu computador"}</b><p class="tenue">${como}</p>
       <div class="botones-i">${promptInstalar ? '<button class="btn prime" id="instalar">Instalar</button>' : ""}<button class="btn secundario" id="noInstalar">Ahora no</button></div></div></div>`;
   }
   function enlazarInstalar() {
@@ -566,7 +566,7 @@
     const mes = nombreMes(), beneficios = [["Top 3 del mes", "Las tres acciones con mayor potencial según el valor justo, elegidas por el equipo de Harvey."], ["Alertas de Harvey", "Avisos de inversión de Harvey Shelby Ortiz, gestor del fondo Shelby Ortiz Capital."], ["Valor justo ilimitado", "Valor justo e intrínseco de las 500 empresas del S&P 500, sin límite."], ["Plan gratis", `${LIMITE_GRATIS} valoraciones por mes. Te quedan ${quedan()} en ${mes}.`]];
     if (!esPrime()) {
       $("#app").innerHTML = cabeza("Prime", "La membresía de Harlynk Prime") + `<div class="contenedor">
-        <div class="prime-hero"><img src="iconos/logo.svg?v=3" alt=""><h2 class="marca-p">HARLYNK <span>PRIME</span></h2><p>Investigación de nivel profesional para inversionistas serios.</p></div>
+        <div class="prime-hero"><img src="iconos/prime-logo-exact.png?v=4" alt=""><h2 class="marca-p">HARLYNK <span>PRIME</span></h2><p>Investigación de nivel profesional para inversionistas serios.</p></div>
         <div class="lista">${beneficios.map(([b, d], i) => `<div class="beneficio">${i < 3 ? IC.prime : IC.candado}<div><b>${esc(b)}</b><p class="tenue">${esc(d)}</p></div></div>`).join("")}</div>
         <div class="tarjeta precio-prime"><span class="etiqueta">Precio</span><b>[PRECIO] / mes</b></div>
         <button class="btn prime" id="activarPrime">Activar Prime (modo de prueba)</button>
