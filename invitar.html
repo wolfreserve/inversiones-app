@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="robots" content="noindex, nofollow">
+<title>Preparar invitación · Harlynk Prime</title>
+<style>
+  body{margin:0;font-family:system-ui,sans-serif;background:#0d0a1c;color:#f4f1ff;padding:28px 18px}
+  main{max-width:560px;margin:0 auto}
+  h1{font-size:24px;margin:0 0 8px} p{color:#c9c2e6;line-height:1.55}
+  label{display:block;margin:18px 0 6px;font-weight:700}
+  input{width:100%;box-sizing:border-box;font-size:16px;padding:13px;border-radius:12px;border:1px solid #2b2250;background:#18112f;color:#fff}
+  button{margin-top:14px;min-height:46px;padding:0 20px;border:0;border-radius:12px;background:#7b5cff;color:#fff;font-weight:800;font-size:15px;cursor:pointer}
+  pre{white-space:pre-wrap;word-break:break-all;background:#18112f;border:1px solid #2b2250;border-radius:12px;padding:14px;font-size:13px}
+</style>
+</head>
+<body>
+<main>
+  <div id="bloque" hidden>
+    <h1>Preparar una invitación</h1>
+    <p>Escribe el usuario de la persona invitada. Se genera una contraseña segura. Envíale el usuario y la contraseña por correo desde <b>harlynkapp@gmail.com</b>, y pásale a Claude la línea de acceso para que la active. La línea no contiene la contraseña.</p>
+    <form id="form">
+      <label for="usuario">Usuario de la persona invitada</label>
+      <input id="usuario" autocomplete="off" required maxlength="60">
+      <button id="boton" type="submit">Generar invitación</button>
+    </form>
+    <div id="salida" hidden>
+      <label>1. Credenciales para el correo (solo se muestran ahora)</label><pre id="cred"></pre>
+      <label>2. Línea de acceso para Claude</label><pre id="linea"></pre>
+    </div>
+  </div>
+</main>
+<script src="acceso.js"></script>
+<script src="invitar.js"></script>
+</body>
+</html>
